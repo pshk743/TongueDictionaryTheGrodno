@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель - Словарь Гродно</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+    <div id="adminApp">
+        <!-- Header -->
+        <header class="admin-header">
+            <div class="admin-container">
+                <h1 id="adminTitle">Админ-панель</h1>
+                <div class="admin-header-right">
+                    <select id="adminLanguage" class="lang-select">
+                        <option value="ru">🇷🇺 Русский</option>
+                        <option value="be">🇧🇾 Беларуская</option>
+                        <option value="en">🇬🇧 English</option>
+                        <option value="zh">🇨🇳 中文</option>
+                    </select>
+                    <button id="logoutBtn" class="btn btn-danger">Выход</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sidebar -->
+        <div class="admin-wrapper">
+            <aside class="admin-sidebar">
+                <nav class="admin-nav">
+                    <a href="#" class="nav-item active" data-section="articles">
+                        📄 <span class="nav-text">Статьи</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="categories">
+                        📁 <span class="nav-text">Категории</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="tags">
+                        🏷️ <span class="nav-text">Теги</span>
+                    </a>
+                    <a href="#" class="nav-item" data-section="section-types">
+                        📋 <span class="nav-text">Типы секций</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="admin-content">
+                <!-- Articles Section -->
+                <section id="articlesSection" class="admin-section active">
+                    <div class="section-header">
+                        <h2 id="articlesTitle">Управление статьями</h2>
+                        <button id="createArticleBtn" class="btn btn-primary">+ Новая статья</button>
+                    </div>
+
+                    <div id="articlesList" class="articles-table">
+                        <!-- Articles will be loaded here -->
+                    </div>
+                </section>
+
+                <!-- Article Editor Modal -->
+                <div id="articleModal" class="modal">
+                    <div class="modal-content modal-large">
+                        <div class="modal-header">
+                            <h3 id="modalTitle">Новая статья</h3>
+                            <button class="modal-close">&times;</button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="articleForm">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label id="langLabel">Язык</label>
+                                        <select id="articleLanguage" required>
+                                            <option value="1">Русский</option>
+                                            <option value="2">Беларуская</option>
+                                            <option value="3">English</option>
+                                            <option value="4">中文</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label id="statusLabel">Статус</label>
+                                        <select id="articleStatus">
+                                            <option value="draft">Черновик</option>
+                                            <option value="published">Опубликовано</option>
+                                            <option value="archived">Архив</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label id="titleLabel">Заголовок</label>
+                                    <input type="text" id="articleTitle" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label id="slugLabel">Slug</label>
+                                    <input type="text" id="articleSlug" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label id="categoriesLabel">Категории</label>
+                                    <div id="categoriesCheckbox" class="checkbox-group">
+                                        <!-- Categories will be loaded here -->
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label id="tagsLabel">Теги</label>
+                                    <input type="text" id="articleTags" placeholder="Введите теги через запятую">
+                                </div>
+
+                                <!-- Sections -->
+                                <div class="form-group">
+                                    <label id="sectionsLabel">Секции</label>
+                                    <div id="sectionsContainer">
+                                        <!-- Sections will be added here -->
+                                    </div>
+                                    <button type="button" id="addSectionBtn" class="btn btn-secondary">+ Добавить секцию</button>
+                                </div>
+
+                                <!-- Contacts -->
+                                <div class="form-group">
+                                    <label id="contactsLabel">Контакты</label>
+                                    <div id="contactsContainer">
+                                        <!-- Contacts will be added here -->
+                                    </div>
+                                    <button type="button" id="addContactBtn" class="btn btn-secondary">+ Добавить контакт</button>
+                                </div>
+
+                                <!-- Media -->
+                                <div class="form-group">
+                                    <label id="mediaLabel">Медиа</label>
+                                    <div id="mediaContainer">
+                                        <!-- Media will be added here -->
+                                    </div>
+                                    <button type="button" id="addMediaBtn" class="btn btn-secondary">+ Добавить медиа</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button id="cancelBtn" class="btn btn-secondary">Отмена</button>
+                            <button id="saveArticleBtn" class="btn btn-primary">Сохранить</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Categories Section -->
+                <section id="categoriesSection" class="admin-section">
+                    <div class="section-header">
+                        <h2 id="categoriesTitle">Управление категориями</h2>
+                        <button id="createCategoryBtn" class="btn btn-primary">+ Новая категория</button>
+                    </div>
+                    <div id="categoriesList">
+                        <!-- Categories will be loaded here -->
+                    </div>
+                </section>
+
+                <!-- Tags Section -->
+                <section id="tagsSection" class="admin-section">
+                    <div class="section-header">
+                        <h2 id="tagsTitle">Управление тегами</h2>
+                        <button id="createTagBtn" class="btn btn-primary">+ Новый тег</button>
+                    </div>
+                    <div id="tagsList">
+                        <!-- Tags will be loaded here -->
+                    </div>
+                </section>
+
+                <!-- Section Types Section -->
+                <section id="sectionTypesSection" class="admin-section">
+                    <div class="section-header">
+                        <h2 id="sectionTypesTitle">Типы секций</h2>
+                    </div>
+                    <div id="sectionTypesList">
+                        <!-- Section types will be loaded here -->
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
