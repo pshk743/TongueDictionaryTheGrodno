@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Transactional
 public class CategoryService {
+
     private final CategoryRepository categoryRepository;
     private final LanguageRepository languageRepository;
 
@@ -31,10 +32,16 @@ public class CategoryService {
                 .collect(Collectors.toList());
     }
 
+    public CategoryDTO getCategoryById(Integer id) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Category not found: " + id));
+        return convertToDTO(category);
+    }
+
     public CategoryDTO createCategory(CategoryDTO dto) {
         Integer languageId = dto.getLanguageId() != null ? dto.getLanguageId() : 1;
         Language language = languageRepository.findById(languageId)
-                .orElseThrow(() -> new RuntimeException("Language not found"));
+                .orElseThrow(() -> new RuntimeException("Language not found: " + languageId));
 
         Category category = new Category();
         category.setLanguage(language);
@@ -42,12 +49,61 @@ public class CategoryService {
         category.setCode(dto.getCode());
         category.setDescription(dto.getDescription());
 
-        Category saved = categoryRepository.save(category);
-        return convertToDTO(saved);
+        // Поддержка родительской категории
+        if (dto.getParentId() != null) {
+            Category parent = categoryRepository.findById(dto.getParentId())
+                    .orElseThrow(() -> new RuntimeException("Parent category not found: " + dto.getParentId()));
+            category.setParent(parent);
+        }
+
+        return convertToDTO(categoryRepository.save(category));
+    }
+
+    public CategoryDTO updateCategory(Integer id, CategoryDTO dto) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Category not found: " + id));
+
+        if (dto.getName() != null) category.setName(dto.getName());
+        if (dto.getCode() != null) category.setCode(dto.getCode());
+        // Описание обновляем всегда (может быть пустым)
+        category.setDescription(dto.getDescription());
+
+        // parentId: если передан — устанавливаем, если null — сбрасываем в корень
+        if (dto.getParentId() != null) {
+            if (dto.getParentId().equals(id)) {
+                throw new RuntimeException("Category cannot be its own parent");
+            }
+            // Проверяем что не создаём цикл (parent не является потомком текущей)
+            if (isDescendant(id, dto.getParentId())) {
+                throw new RuntimeException("Cannot set a descendant as parent (circular reference)");
+            }
+            Category parent = categoryRepository.findById(dto.getParentId())
+                    .orElseThrow(() -> new RuntimeException("Parent category not found: " + dto.getParentId()));
+            category.setParent(parent);
+        } else {
+            category.setParent(null);
+        }
+
+        return convertToDTO(categoryRepository.save(category));
+    }
+
+    /**
+     * Проверяет, является ли candidateId потомком categoryId
+     */
+    private boolean isDescendant(Integer categoryId, Integer candidateId) {
+        Category candidate = categoryRepository.findById(candidateId).orElse(null);
+        while (candidate != null && candidate.getParent() != null) {
+            if (candidate.getParent().getId().equals(categoryId)) return true;
+            candidate = candidate.getParent();
+        }
+        return false;
     }
 
     public void deleteCategory(Integer id) {
-        categoryRepository.deleteById(id);
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Category not found: " + id));
+        // Каскадное удаление подкатегорий через CascadeType.ALL на children
+        categoryRepository.delete(category);
     }
 
     private CategoryDTO convertToDTO(Category category) {
@@ -57,6 +113,7 @@ public class CategoryService {
         dto.setName(category.getName());
         dto.setCode(category.getCode());
         dto.setDescription(category.getDescription());
+        dto.setParentId(category.getParent() != null ? category.getParent().getId() : null);
         if (category.getChildren() != null && !category.getChildren().isEmpty()) {
             dto.setChildren(category.getChildren().stream()
                     .map(this::convertToDTO)

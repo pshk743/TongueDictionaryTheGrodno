@@ -12,6 +12,7 @@ import java.util.List;
 public class CategoryDTO {
     private Integer id;
     private Integer languageId;
+    private Integer parentId;
     private String name;
     private String code;
     private String description;

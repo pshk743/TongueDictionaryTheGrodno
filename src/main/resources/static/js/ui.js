@@ -1,47 +1,41 @@
-// UI Service
+
 class UIService {
     constructor() {
         this.currentPage = 0;
         this.totalPages = 0;
         this.currentCategory = null;
         this.searchQuery = null;
+        this.currentTag = null;
     }
 
-    // Show language modal
     showLanguageModal() {
         const modal = document.getElementById('languageModal');
         modal.style.display = 'flex';
     }
 
-    // Hide language modal
     hideLanguageModal() {
         const modal = document.getElementById('languageModal');
         modal.style.display = 'none';
     }
 
-    // Show main app
     showMainApp() {
         document.getElementById('mainApp').style.display = 'block';
     }
 
-    // Show articles list
     showArticlesList() {
         document.getElementById('articlesList').style.display = 'block';
         document.getElementById('articleDetail').style.display = 'none';
     }
 
-    // Show article detail
     showArticleDetail() {
         document.getElementById('articlesList').style.display = 'none';
         document.getElementById('articleDetail').style.display = 'block';
     }
 
-    // Render categories
     renderCategories(categories) {
         const container = document.getElementById('categoriesContainer');
         container.innerHTML = '';
 
-        // Add "All articles" button
         const allBtn = document.createElement('div');
         allBtn.className = 'category-item active';
         allBtn.textContent = 'Все';
@@ -52,12 +46,14 @@ class UIService {
             this.currentCategory = null;
             this.currentPage = 0;
             this.searchQuery = null;
+            this.currentTag = null;
             document.getElementById('searchInput').value = '';
             loadArticles();
         });
         container.appendChild(allBtn);
 
-        categories.forEach(category => {
+        const sorted = [...categories].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+        sorted.forEach(category => {
             const categoryEl = this.createCategoryElement(category);
             container.appendChild(categoryEl);
         });
@@ -66,40 +62,79 @@ class UIService {
     createCategoryElement(category) {
         const div = document.createElement('div');
         div.className = 'category-item';
-        div.textContent = category.name;
         div.dataset.categoryId = category.id;
 
-        div.addEventListener('click', () => {
-            document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active'));
-            div.classList.add('active');
-            this.currentCategory = category.id;
-            this.currentPage = 0;
-            this.searchQuery = null;
-            document.getElementById('searchInput').value = '';
-            loadArticles();
-        });
+        const hasChildren = category.children && category.children.length > 0;
 
-        if (category.children && category.children.length > 0) {
+        if (hasChildren) {
+            
+            div.innerHTML = `
+                <div class="category-parent-row">
+                    <span class="category-parent-name">${category.name}</span>
+                    <span class="category-arrow">▶</span>
+                </div>
+            `;
+
             const childrenDiv = document.createElement('div');
             childrenDiv.className = 'category-children';
-            category.children.forEach(child => {
+            childrenDiv.style.display = 'none'; 
+
+            const sortedChildren = [...category.children].sort((a, b) =>
+                a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+            sortedChildren.forEach(child => {
                 const childEl = this.createCategoryElement(child);
                 childrenDiv.appendChild(childEl);
             });
             div.appendChild(childrenDiv);
+
+            const row = div.querySelector('.category-parent-row');
+            row.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = childrenDiv.style.display !== 'none';
+                childrenDiv.style.display = isOpen ? 'none' : 'block';
+                div.querySelector('.category-arrow').textContent = isOpen ? '▶' : '▼';
+                
+                if (isOpen) {
+                    div.classList.remove('active');
+                }
+            });
+
+        } else {
+            
+            div.textContent = category.name;
+
+            div.addEventListener('click', () => {
+                document.querySelectorAll('.category-item').forEach(el => el.classList.remove('active'));
+                div.classList.add('active');
+                this.currentCategory = category.id;
+                this.currentPage = 0;
+                this.searchQuery = null;
+                this.currentTag = null;
+                document.getElementById('searchInput').value = '';
+                loadArticles();
+            });
         }
 
         return div;
     }
 
-    // Render articles list
     renderArticles(articles, totalPages) {
         const container = document.getElementById('articlesList');
         container.innerHTML = '';
         this.totalPages = totalPages;
 
+        if (this.currentTag) {
+            const banner = document.createElement('div');
+            banner.className = 'tag-filter-banner';
+            banner.innerHTML = `
+                <span>Статьи по тегу: <strong>${this.currentTag}</strong></span>
+                <button onclick="filterByTag(null)" title="Сбросить фильтр">✕</button>
+            `;
+            container.appendChild(banner);
+        }
+
         if (articles.length === 0) {
-            container.innerHTML = `<p class="loading">${t('noResults')}</p>`;
+            container.innerHTML += `<p class="loading">${t('noResults')}</p>`;
             return;
         }
 
@@ -108,7 +143,6 @@ class UIService {
             container.appendChild(articleEl);
         });
 
-        // Add pagination
         if (totalPages > 1) {
             const paginationEl = this.createPagination(totalPages);
             container.appendChild(paginationEl);
@@ -120,17 +154,58 @@ class UIService {
         div.className = 'article-card';
 
         const tagsHtml = article.tags && article.tags.length > 0
-            ? `<div class="article-tags">${article.tags.map(tag => `<span class="tag">${tag.name}</span>`).join('')}</div>`
+            ? `<div class="article-tags">${
+                [...article.tags].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+                    .map(tag => `<span class="tag tag-clickable" data-tag="${tag.name}">${tag.name}</span>`).join('')
+              }</div>`
+            : '';
+
+        let preview = '';
+        if (article.sections && article.sections.length > 0) {
+            const sorted = article.sections
+                .slice()
+                .sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0));
+            
+            const firstSection = sorted.find(s => s.title !== '__heading__' && s.content && s.content.trim());
+            if (firstSection) {
+                try {
+                    const fields = JSON.parse(firstSection.content);
+                    if (Array.isArray(fields) && fields.length > 0) {
+                        preview = `<p class="article-preview">${fields.slice(0, 2).map(f => `${f.key}: ${f.value}`).join(' · ')}</p>`;
+                    }
+                } catch (e) {
+                    const text = firstSection.content.replace(/<[^>]*>/g, '').trim();
+                    if (text) {
+                        preview = `<p class="article-preview">${text.substring(0, 150)}${text.length > 150 ? '...' : ''}</p>`;
+                    }
+                }
+            }
+        }
+
+        const categoriesHtml = article.categories && article.categories.length > 0
+            ? `<div class="article-categories">${
+                [...article.categories].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+                    .map(c => `<span class="category-badge">${c.name}</span>`).join('')
+              }</div>`
             : '';
 
         div.innerHTML = `
             <h3>${article.title}</h3>
-            <p>${article.slug}</p>
+            ${preview}
+            ${categoriesHtml}
             ${tagsHtml}
         `;
 
-        div.addEventListener('click', () => {
+        div.addEventListener('click', (e) => {
+            if (e.target.classList.contains('tag-clickable')) return; 
             loadArticleDetail(article.slug);
+        });
+
+        div.querySelectorAll('.tag-clickable').forEach(tagEl => {
+            tagEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                filterByTag(tagEl.dataset.tag);
+            });
         });
 
         return div;
@@ -156,8 +231,7 @@ class UIService {
         return div;
     }
 
-    // Render article detail
-    renderArticleDetail(article) {
+    renderArticleDetail(article, onBack) {
         const container = document.getElementById('articleDetail');
         container.innerHTML = '';
 
@@ -166,7 +240,11 @@ class UIService {
         backBtn.textContent = t('backToList');
         backBtn.style.marginBottom = '20px';
         backBtn.addEventListener('click', () => {
-            this.showArticlesList();
+            if (typeof onBack === 'function') {
+                onBack();
+            } else {
+                this.showArticlesList();
+            }
         });
         container.appendChild(backBtn);
 
@@ -180,17 +258,51 @@ class UIService {
         `;
         container.appendChild(header);
 
-        // Sections
         if (article.sections && article.sections.length > 0) {
             const sectionsDiv = document.createElement('div');
             sectionsDiv.className = 'article-sections';
 
             article.sections.sort((a, b) => a.orderNum - b.orderNum).forEach(section => {
+                
+                if (section.title === '__heading__') {
+                    const headingEl = document.createElement('div');
+                    headingEl.className = 'section-group-heading';
+                    headingEl.innerHTML = `<h2>${section.content || ''}</h2>`;
+                    sectionsDiv.appendChild(headingEl);
+                    return;
+                }
+
                 const sectionEl = document.createElement('div');
                 sectionEl.className = 'section';
+
+                const sectionTitle = section.sectionTypeName || '';
+
+                let contentHtml = '';
+                if (section.content) {
+                    try {
+                        const fields = JSON.parse(section.content);
+                        if (Array.isArray(fields) && fields.length > 0) {
+                            contentHtml = `
+                                <table class="section-fields-table">
+                                    <tbody>
+                                        ${fields.map(f => `
+                                            <tr>
+                                                <td class="field-key">${f.key}</td>
+                                                <td class="field-value">${f.value}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            `;
+                        }
+                    } catch (e) {
+                        contentHtml = `<div class="section-rich-content">${section.content}</div>`;
+                    }
+                }
+
                 sectionEl.innerHTML = `
-                    <h2>${section.title}</h2>
-                    <div>${this.sanitizeHtml(section.content)}</div>
+                    ${sectionTitle ? `<h2 class="section-type-title">${sectionTitle}</h2>` : ''}
+                    ${contentHtml}
                 `;
                 sectionsDiv.appendChild(sectionEl);
             });
@@ -198,7 +310,6 @@ class UIService {
             container.appendChild(sectionsDiv);
         }
 
-        // Contacts
         if (article.contacts && article.contacts.length > 0) {
             const contactsDiv = document.createElement('div');
             contactsDiv.className = 'contacts-section';
@@ -209,17 +320,21 @@ class UIService {
                 const contactEl = document.createElement('div');
                 contactEl.className = 'contact-item';
 
-                let icon = '📍';
-                let value = contact.value;
+                const ICONS = {
+                    website:   '🌐', phone: '📞', email: '✉️',
+                    address:   '📍', vk: '💬',   telegram: '✈️',
+                    instagram: '📸', youtube: '▶️', other: '🔗'
+                };
+                const icon = ICONS[contact.type] || '🔗';
 
-                if (contact.type === 'website') {
-                    icon = '🌐';
-                    value = `<a href="${contact.value}" target="_blank">${contact.value}</a>`;
+                let value = contact.value;
+                if (contact.type === 'website' || contact.type === 'vk' ||
+                    contact.type === 'telegram' || contact.type === 'instagram' ||
+                    contact.type === 'youtube' || contact.type === 'other') {
+                    value = `<a href="${contact.value}" target="_blank" rel="noopener">${contact.value}</a>`;
                 } else if (contact.type === 'phone') {
-                    icon = '📞';
                     value = `<a href="tel:${contact.value}">${contact.value}</a>`;
                 } else if (contact.type === 'email') {
-                    icon = '✉️';
                     value = `<a href="mailto:${contact.value}">${contact.value}</a>`;
                 }
 
@@ -234,7 +349,6 @@ class UIService {
             container.appendChild(contactsDiv);
         }
 
-        // Media
         if (article.media && article.media.length > 0) {
             const mediaDiv = document.createElement('div');
             mediaDiv.className = 'media-section';
@@ -274,24 +388,44 @@ class UIService {
             container.appendChild(mediaDiv);
         }
 
-        // Tags
         if (article.tags && article.tags.length > 0) {
             const tagsDiv = document.createElement('div');
             tagsDiv.style.marginTop = '30px';
+            const sortedTags = [...article.tags].sort((a, b) =>
+                a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
             tagsDiv.innerHTML = `
                 <h3 style="color: var(--primary-color); margin-bottom: 15px;">${t('tags')}</h3>
                 <div class="article-tags">
-                    ${article.tags.map(tag => `<span class="tag">${tag.name}</span>`).join('')}
+                    ${sortedTags.map(tag => `<span class="tag tag-clickable" data-tag="${tag.name}">${tag.name}</span>`).join('')}
                 </div>
             `;
+            
+            tagsDiv.querySelectorAll('.tag-clickable').forEach(tagEl => {
+                tagEl.addEventListener('click', () => filterByTag(tagEl.dataset.tag));
+            });
             container.appendChild(tagsDiv);
         }
     }
 
     sanitizeHtml(html) {
+        if (!html) return '';
         const div = document.createElement('div');
         div.textContent = html;
-        return div.innerHTML;
+        let escaped = div.innerHTML;
+        
+        escaped = escaped
+            .replace(/&lt;(\/?(p|br|b|i|u|strong|em|ul|ol|li|h3|h4|a))(\s[^&gt;]*)?\s*&gt;/gi, (match, tag) => {
+                
+                if (tag.toLowerCase().startsWith('a')) {
+                    const hrefMatch = match.match(/href=&quot;([^&]*)&quot;/i) ||
+                                      match.match(/href="([^"]*)"/i);
+                    const href = hrefMatch ? hrefMatch[1] : '#';
+                    return `<a href="${href}" target="_blank" rel="noopener">`;
+                }
+                return `<${tag}>`;
+            })
+            .replace(/&lt;br\s*\/?&gt;/gi, '<br>');
+        return escaped;
     }
 
     extractYoutubeId(url) {

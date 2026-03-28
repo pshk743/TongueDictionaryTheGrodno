@@ -1,6 +1,7 @@
-// Configuration
+
 const CONFIG = {
-    API_BASE_URL: 'http://localhost:8080/api',
+    
+    API_BASE_URL: '/api',
     LANGUAGES: {
         ru: { name: 'Русский', code: 'ru' },
         be: { name: 'Беларуская', code: 'be' },
@@ -14,17 +15,14 @@ const CONFIG = {
     ITEMS_PER_PAGE: 10
 };
 
-// Get current language
 function getCurrentLanguage() {
     return localStorage.getItem(CONFIG.STORAGE_KEYS.LANGUAGE) || 'ru';
 }
 
-// Set current language
 function setCurrentLanguage(lang) {
     localStorage.setItem(CONFIG.STORAGE_KEYS.LANGUAGE, lang);
 }
 
-// Get language ID from code
 function getLanguageId(code) {
     const langMap = {
         'ru': 1,
@@ -35,10 +33,9 @@ function getLanguageId(code) {
     return langMap[code] || 1;
 }
 
-// Translations
 const TRANSLATIONS = {
     ru: {
-        // Common
+        
         search: 'Поиск...',
         categories: 'Категории',
         contacts: 'Контакты',
@@ -52,7 +49,6 @@ const TRANSLATIONS = {
         backToList: '← Вернуться к списку',
         tags: 'Теги',
         
-        // Admin
         admin: 'Админ',
         adminPanel: 'Админ-панель',
         articles: 'Статьи',
@@ -119,7 +115,7 @@ const TRANSLATIONS = {
         variableAttributes: 'Вариативные атрибуты'
     },
     be: {
-        // Common
+        
         search: 'Пошук...',
         categories: 'Катэгорыі',
         contacts: 'Кантакты',
@@ -133,7 +129,6 @@ const TRANSLATIONS = {
         backToList: '← Вярнуцца да спіса',
         tags: 'Тэгі',
         
-        // Admin
         admin: 'Адмін',
         adminPanel: 'Адмін-панель',
         articles: 'Артыкулы',
@@ -200,7 +195,7 @@ const TRANSLATIONS = {
         variableAttributes: 'Варыятыўныя атрыбуты'
     },
     en: {
-        // Common
+        
         search: 'Search...',
         categories: 'Categories',
         contacts: 'Contacts',
@@ -214,7 +209,6 @@ const TRANSLATIONS = {
         backToList: '← Back to list',
         tags: 'Tags',
         
-        // Admin
         admin: 'Admin',
         adminPanel: 'Admin Panel',
         articles: 'Articles',
@@ -281,7 +275,7 @@ const TRANSLATIONS = {
         variableAttributes: 'Variable Attributes'
     },
     zh: {
-        // Common
+        
         search: '搜索...',
         categories: '分类',
         contacts: '联系方式',
@@ -295,7 +289,6 @@ const TRANSLATIONS = {
         backToList: '← 返回列表',
         tags: '标签',
         
-        // Admin
         admin: '管理员',
         adminPanel: '管理面板',
         articles: '文章',

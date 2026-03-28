@@ -14,14 +14,27 @@ import java.util.Optional;
 public interface ArticleRepository extends JpaRepository<Article, Integer> {
     Optional<Article> findBySlug(String slug);
 
+    // Находит первую статью с данным slug (для fallback без языка)
+    Optional<Article> findFirstBySlug(String slug);
+
     Page<Article> findByLanguageIdAndStatus(Integer languageId, String status, Pageable pageable);
 
-    @Query("SELECT a FROM Article a WHERE a.language.id = :languageId AND a.status = 'published' " +
+    @Query("SELECT DISTINCT a FROM Article a LEFT JOIN a.tags t " +
+            "WHERE a.language.id = :languageId AND a.status = 'published' " +
             "AND (LOWER(a.title) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
-            "LOWER(a.slug) LIKE LOWER(CONCAT('%', :query, '%'))) " +
+            "LOWER(a.slug) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
+            "LOWER(t.name) LIKE LOWER(CONCAT('%', :query, '%'))) " +
             "ORDER BY a.createdAt DESC")
     Page<Article> searchByLanguageAndQuery(@Param("languageId") Integer languageId,
                                            @Param("query") String query,
+                                           Pageable pageable);
+
+    @Query("SELECT DISTINCT a FROM Article a JOIN a.tags t " +
+            "WHERE a.language.id = :languageId AND a.status = 'published' " +
+            "AND LOWER(t.name) = LOWER(:tagName) " +
+            "ORDER BY a.createdAt DESC")
+    Page<Article> findByLanguageAndTagName(@Param("languageId") Integer languageId,
+                                           @Param("tagName") String tagName,
                                            Pageable pageable);
 
     @Query("SELECT DISTINCT a FROM Article a " +

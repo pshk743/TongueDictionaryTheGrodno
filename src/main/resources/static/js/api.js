@@ -1,4 +1,4 @@
-// API Service
+
 class ApiService {
     constructor(baseUrl) {
         this.baseUrl = baseUrl;
@@ -15,8 +15,11 @@ class ApiService {
         try {
             const response = await fetch(url, { ...defaultOptions, ...options });
             if (!response.ok) {
-                throw new Error(`HTTP error! status: ${response.status}`);
+                const errorText = await response.text().catch(() => response.statusText);
+                throw new Error(`HTTP ${response.status}: ${errorText}`);
             }
+            
+            if (response.status === 204) return null;
             return await response.json();
         } catch (error) {
             console.error('API Error:', error);
@@ -24,7 +27,6 @@ class ApiService {
         }
     }
 
-    // Articles
     getArticles(languageId, page = 0, size = CONFIG.ITEMS_PER_PAGE) {
         return this.request(`/articles?languageId=${languageId}&page=${page}&size=${size}`);
     }
@@ -37,15 +39,46 @@ class ApiService {
         return this.request(`/articles/category/${categoryId}?languageId=${languageId}&page=${page}&size=${size}`);
     }
 
-    getArticleBySlug(slug) {
-        return this.request(`/articles/${slug}`);
+    getArticlesByTag(languageId, tagName, page = 0, size = CONFIG.ITEMS_PER_PAGE) {
+        return this.request(`/articles/tag?languageId=${languageId}&tagName=${encodeURIComponent(tagName)}&page=${page}&size=${size}`);
     }
 
     getArticleByLanguageAndSlug(languageId, slug) {
-        return this.request(`/articles/by-language/${slug}?languageId=${languageId}`);
+        return this.request(`/articles/by-language/${encodeURIComponent(slug)}?languageId=${languageId}`);
     }
 
-    // Categories
+    adminGetArticles(page = 0, size = 20) {
+        return this.request(`/admin/articles?page=${page}&size=${size}`);
+    }
+
+    adminGetArticle(id) {
+        return this.request(`/admin/articles/${id}`);
+    }
+
+    adminCreateArticle(data) {
+        return this.request('/admin/articles', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    adminUpdateArticle(id, data) {
+        return this.request(`/admin/articles/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+    }
+
+    adminDeleteArticle(id) {
+        return this.request(`/admin/articles/${id}`, { method: 'DELETE' });
+    }
+
+    adminUpdateStatus(id, status) {
+        return this.request(`/admin/articles/${id}/status?status=${encodeURIComponent(status)}`, {
+            method: 'PATCH'
+        });
+    }
+
     getCategories(languageId) {
         return this.request(`/categories?languageId=${languageId}`);
     }
@@ -53,7 +86,118 @@ class ApiService {
     getAllCategories(languageId) {
         return this.request(`/categories/all?languageId=${languageId}`);
     }
+
+    getCategory(id) {
+        return this.request(`/categories/${id}`);
+    }
+
+    createCategory(data) {
+        return this.request('/categories', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    updateCategory(id, data) {
+        return this.request(`/categories/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+    }
+
+    deleteCategory(id) {
+        return this.request(`/categories/${id}`, { method: 'DELETE' });
+    }
+
+    getTags() {
+        return this.request('/tags');
+    }
+
+    getTagsByLanguage(languageId) {
+        return this.request(`/tags/language/${languageId}`);
+    }
+
+    createTag(data) {
+        return this.request('/tags', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    deleteTag(id) {
+        return this.request(`/tags/${id}`, { method: 'DELETE' });
+    }
+
+    getSectionTypes(languageId) {
+        return this.request(`/section-types?languageId=${languageId}`);
+    }
+
+    getAllSectionTypes() {
+        return this.request('/section-types/all');
+    }
+
+    createSectionType(data) {
+        return this.request('/section-types', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    updateSectionType(id, data) {
+        return this.request(`/section-types/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+    }
+
+    deleteSectionType(id) {
+        return this.request(`/section-types/${id}`, { method: 'DELETE' });
+    }
+
+    getCategorySectionTypes(categoryId) {
+        return this.request(`/category-section-types?categoryId=${categoryId}`);
+    }
+
+    getCategorySectionTypeDTOs(categoryId) {
+        return this.request(`/category-section-types/section-types?categoryId=${categoryId}`);
+    }
+
+    addCategorySectionType(data) {
+        return this.request('/category-section-types', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    updateCategorySectionType(id, data) {
+        return this.request(`/category-section-types/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
+    }
+
+    removeCategorySectionType(id) {
+        return this.request(`/category-section-types/${id}`, { method: 'DELETE' });
+    }
+
+    getMediaTypes() {
+        return this.request('/media-types');
+    }
+
+    getSectionAttributes(sectionTypeId) {
+        return this.request(`/section-attributes?sectionTypeId=${sectionTypeId}`);
+    }
+
+    createSectionAttribute(data) {
+        return this.request('/section-attributes', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
+    }
+
+    deleteSectionAttribute(id) {
+        return this.request(`/section-attributes/${id}`, { method: 'DELETE' });
+    }
 }
 
-// Initialize API service
 const api = new ApiService(CONFIG.API_BASE_URL);

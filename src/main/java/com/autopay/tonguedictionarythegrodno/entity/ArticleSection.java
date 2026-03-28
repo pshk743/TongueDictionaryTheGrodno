@@ -20,8 +20,8 @@ public class ArticleSection {
     @JoinColumn(name = "article_id", nullable = false)
     private Article article;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "section_type_id", nullable = false)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "section_type_id", nullable = true)
     private SectionType sectionType;
 
     @Column(name = "order_num", nullable = false)

@@ -8,7 +8,7 @@
 </head>
 <body>
     <div id="adminApp">
-        <!-- Header -->
+        
         <header class="admin-header">
             <div class="admin-container">
                 <h1 id="adminTitle">Админ-панель</h1>
@@ -24,40 +24,59 @@
             </div>
         </header>
 
-        <!-- Sidebar -->
         <div class="admin-wrapper">
             <aside class="admin-sidebar">
                 <nav class="admin-nav">
                     <a href="#" class="nav-item active" data-section="articles">
-                        📄 <span class="nav-text">Статьи</span>
+                        <span class="nav-text">Статьи</span>
                     </a>
                     <a href="#" class="nav-item" data-section="categories">
-                        📁 <span class="nav-text">Категории</span>
-                    </a>
-                    <a href="#" class="nav-item" data-section="tags">
-                        🏷️ <span class="nav-text">Теги</span>
+                        <span class="nav-text">Категории</span>
                     </a>
                     <a href="#" class="nav-item" data-section="section-types">
-                        📋 <span class="nav-text">Типы секций</span>
+                        <span class="nav-text">Типы секций</span>
                     </a>
                 </nav>
             </aside>
 
-            <!-- Main Content -->
             <main class="admin-content">
-                <!-- Articles Section -->
+                
                 <section id="articlesSection" class="admin-section active">
                     <div class="section-header">
                         <h2 id="articlesTitle">Управление статьями</h2>
                         <button id="createArticleBtn" class="btn btn-primary">+ Новая статья</button>
                     </div>
 
+                    <div class="articles-filters" id="articlesFilters">
+                        <div class="filter-search-wrap">
+                            <input type="text" id="filterSearch" class="filter-search" placeholder="Поиск по названию...">
+                            <button id="filterSearchClear" class="filter-search-clear" style="display:none" title="Очистить">✕</button>
+                        </div>
+                        <select id="filterLang" class="filter-select">
+                            <option value="">Все языки</option>
+                            <option value="1">🇷🇺 Русский</option>
+                            <option value="2">🇧🇾 Беларуская</option>
+                            <option value="3">🇬🇧 English</option>
+                            <option value="4">🇨🇳 中文</option>
+                        </select>
+                        <select id="filterStatus" class="filter-select">
+                            <option value="">Все статусы</option>
+                            <option value="draft">Черновик</option>
+                            <option value="published">Опубликовано</option>
+                            <option value="archived">Архив</option>
+                        </select>
+                        <select id="filterCategory" class="filter-select">
+                            <option value="">Все категории</option>
+                        </select>
+                        <button id="filterReset" class="btn btn-secondary btn-small">Сбросить</button>
+                        <span id="filterCount" class="filter-count"></span>
+                    </div>
+
                     <div id="articlesList" class="articles-table">
-                        <!-- Articles will be loaded here -->
+                        
                     </div>
                 </section>
 
-                <!-- Article Editor Modal -->
                 <div id="articleModal" class="modal">
                     <div class="modal-content modal-large">
                         <div class="modal-header">
@@ -93,45 +112,45 @@
                                 </div>
 
                                 <div class="form-group">
-                                    <label id="slugLabel">Slug</label>
-                                    <input type="text" id="articleSlug" required>
-                                </div>
-
-                                <div class="form-group">
-                                    <label id="categoriesLabel">Категории</label>
-                                    <div id="categoriesCheckbox" class="checkbox-group">
-                                        <!-- Categories will be loaded here -->
-                                    </div>
+                                    <label id="categoriesLabel">Категория</label>
+                                    <select id="articleCategory">
+                                        <option value="">— Без категории —</option>
+                                    </select>
                                 </div>
 
                                 <div class="form-group">
                                     <label id="tagsLabel">Теги</label>
-                                    <input type="text" id="articleTags" placeholder="Введите теги через запятую">
+                                    <div id="tagInputWrapper" class="tag-input-wrapper">
+                                        <div id="tagChips" class="tag-chips"></div>
+                                        <input type="text" id="articleTags" class="tag-text-input"
+                                            placeholder="Добавить тег..." autocomplete="off">
+                                        <div id="tagSuggestions" class="tag-suggestions" style="display:none"></div>
+                                    </div>
                                 </div>
 
-                                <!-- Sections -->
                                 <div class="form-group">
                                     <label id="sectionsLabel">Секции</label>
                                     <div id="sectionsContainer">
-                                        <!-- Sections will be added here -->
+                                        
                                     </div>
-                                    <button type="button" id="addSectionBtn" class="btn btn-secondary">+ Добавить секцию</button>
+                                    <div style="display:flex;gap:8px;margin-top:8px">
+                                        <button type="button" id="addSectionBtn" class="btn btn-secondary">+ Секция</button>
+                                        <button type="button" id="addHeadingBtn" class="btn btn-secondary" style="background:#eaf4fd;border-color:#3498db;color:#2980b9">+ Заголовок</button>
+                                    </div>
                                 </div>
 
-                                <!-- Contacts -->
                                 <div class="form-group">
                                     <label id="contactsLabel">Контакты</label>
                                     <div id="contactsContainer">
-                                        <!-- Contacts will be added here -->
+                                        
                                     </div>
                                     <button type="button" id="addContactBtn" class="btn btn-secondary">+ Добавить контакт</button>
                                 </div>
 
-                                <!-- Media -->
                                 <div class="form-group">
                                     <label id="mediaLabel">Медиа</label>
                                     <div id="mediaContainer">
-                                        <!-- Media will be added here -->
+                                        
                                     </div>
                                     <button type="button" id="addMediaBtn" class="btn btn-secondary">+ Добавить медиа</button>
                                 </div>
@@ -144,38 +163,157 @@
                     </div>
                 </div>
 
-                <!-- Categories Section -->
                 <section id="categoriesSection" class="admin-section">
                     <div class="section-header">
                         <h2 id="categoriesTitle">Управление категориями</h2>
                         <button id="createCategoryBtn" class="btn btn-primary">+ Новая категория</button>
                     </div>
                     <div id="categoriesList">
-                        <!-- Categories will be loaded here -->
+                        
                     </div>
                 </section>
 
-                <!-- Tags Section -->
-                <section id="tagsSection" class="admin-section">
-                    <div class="section-header">
-                        <h2 id="tagsTitle">Управление тегами</h2>
-                        <button id="createTagBtn" class="btn btn-primary">+ Новый тег</button>
+                <div id="categoryModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3 id="categoryModalTitle">Новая категория</h3>
+                            <button class="modal-close" onclick="closeCategoryModal()">&times;</button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="categoryForm">
+                                <div class="form-group">
+                                    <label>Язык</label>
+                                    <select id="categoryLanguage">
+                                        <option value="1">Русский</option>
+                                        <option value="2">Беларуская</option>
+                                        <option value="3">English</option>
+                                        <option value="4">中文</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Название <span style="color:var(--danger-color)">*</span></label>
+                                    <input type="text" id="categoryName" required placeholder="Название категории">
+                                </div>
+                                <div class="form-group">
+                                    <label>Описание</label>
+                                    <textarea id="categoryDescription" placeholder="Описание категории" style="min-height:80px"></textarea>
+                                </div>
+                                <div class="form-group">
+                                    <label>Родительская категория</label>
+                                    <select id="categoryParent">
+                                        <option value="">— Нет (корневая) —</option>
+                                    </select>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" onclick="closeCategoryModal()">Отмена</button>
+                            <button class="btn btn-primary" onclick="saveCategoryModal()">Сохранить</button>
+                        </div>
                     </div>
-                    <div id="tagsList">
-                        <!-- Tags will be loaded here -->
+                </div>
+
+                <div id="categorySectionTypesModal" class="modal">
+                    <div class="modal-content modal-large">
+                        <div class="modal-header">
+                            <h3 id="cstModalTitle">Типы секций категории</h3>
+                            <button class="modal-close" onclick="closeCategorySectionTypesModal()">&times;</button>
+                        </div>
+                        <div class="modal-body">
+                            <p style="margin-bottom:16px;color:#666;font-size:14px;">
+                                Привязанные типы секций автоматически подставляются при создании статьи в этой категории.
+                            </p>
+                            
+                            <div class="cst-add-form">
+                                <div class="form-row" style="align-items:flex-end;gap:10px;">
+                                    <div class="form-group" style="margin-bottom:0">
+                                        <label>Тип секции</label>
+                                        <select id="cstSectionTypeSelect">
+                                            <option value="">-- Выберите --</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group" style="margin-bottom:0">
+                                        <label>
+                                            <input type="checkbox" id="cstIsRequired" style="width:auto;margin-right:6px">
+                                            Обязательный
+                                        </label>
+                                    </div>
+                                    <button class="btn btn-primary" onclick="addCategorySectionType()">Добавить</button>
+                                </div>
+                            </div>
+                            <hr style="margin:20px 0">
+                            <div id="cstList">
+                                
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" onclick="closeCategorySectionTypesModal()">Закрыть</button>
+                        </div>
                     </div>
+                </div>
+
+                <section id="tagsSection" class="admin-section" style="display:none">
                 </section>
 
-                <!-- Section Types Section -->
                 <section id="sectionTypesSection" class="admin-section">
                     <div class="section-header">
                         <h2 id="sectionTypesTitle">Типы секций</h2>
+                        <div style="display:flex;gap:10px;align-items:center">
+                            <select id="stLangFilter" class="lang-select" style="color:var(--text-color)">
+                                <option value="0">Все языки</option>
+                                <option value="1">🇷🇺 Русский</option>
+                                <option value="2">🇧🇾 Беларуская</option>
+                                <option value="3">🇬🇧 English</option>
+                                <option value="4">🇨🇳 中文</option>
+                            </select>
+                            <button id="createSectionTypeBtn" class="btn btn-primary">+ Новый тип</button>
+                        </div>
                     </div>
-                    <div id="sectionTypesList">
-                        <!-- Section types will be loaded here -->
-                    </div>
+                    <div id="sectionTypesList"></div>
                 </section>
+
+                <div id="sectionTypeModal" class="modal">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3 id="sectionTypeModalTitle">Новый тип секции</h3>
+                            <button class="modal-close" onclick="closeSectionTypeModal()">&times;</button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="sectionTypeForm">
+                                <div class="form-group">
+                                    <label>Язык <span style="color:var(--danger-color)">*</span></label>
+                                    <select id="sectionTypeLanguage">
+                                        <option value="1">🇷🇺 Русский</option>
+                                        <option value="2">🇧🇾 Беларуская</option>
+                                        <option value="3">🇬🇧 English</option>
+                                        <option value="4">🇨🇳 中文</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Название <span style="color:var(--danger-color)">*</span></label>
+                                    <input type="text" id="sectionTypeName" required placeholder="Название типа секции">
+                                </div>
+                            </form>
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" onclick="closeSectionTypeModal()">Отмена</button>
+                            <button class="btn btn-primary" onclick="saveSectionTypeModal()">Сохранить</button>
+                        </div>
+                    </div>
+                </div>
             </main>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <div id="confirmDialog" class="confirm-dialog-overlay" style="display:none">
+        <div class="confirm-dialog">
+            <p id="confirmMessage" class="confirm-message"></p>
+            <div class="confirm-buttons">
+                <button id="confirmCancel" class="btn btn-secondary">Отмена</button>
+                <button id="confirmOk"     class="btn btn-danger">Удалить</button>
+            </div>
         </div>
     </div>
 

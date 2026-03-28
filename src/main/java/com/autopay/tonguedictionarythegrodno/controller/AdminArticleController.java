@@ -40,6 +40,16 @@ public class AdminArticleController {
         return ResponseEntity.ok(articleService.updateArticle(id, dto));
     }
 
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<ArticleDTO> updateStatus(
+            @PathVariable Integer id,
+            @RequestParam String status) {
+        if (!java.util.Set.of("draft", "published", "archived").contains(status)) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(articleService.updateStatus(id, status));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteArticle(@PathVariable Integer id) {
         articleService.deleteArticle(id);

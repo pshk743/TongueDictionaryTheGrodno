@@ -3,12 +3,15 @@ package com.autopay.tonguedictionarythegrodno.service;
 import com.autopay.tonguedictionarythegrodno.dto.*;
 import com.autopay.tonguedictionarythegrodno.entity.*;
 import com.autopay.tonguedictionarythegrodno.repository.*;
+import com.autopay.tonguedictionarythegrodno.util.SlugUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
@@ -20,6 +23,7 @@ public class ArticleService {
     private final CategoryRepository categoryRepository;
     private final TagRepository tagRepository;
     private final MediaTypeRepository mediaTypeRepository;
+    private final SectionTypeRepository sectionTypeRepository;
     private final TranslationService translationService;
 
     public Page<ArticleDTO> getAllArticles(Pageable pageable) {
@@ -48,9 +52,14 @@ public class ArticleService {
                 .map(this::convertToDTO);
     }
 
+    public Page<ArticleDTO> getArticlesByTag(Integer languageId, String tagName, Pageable pageable) {
+        return articleRepository.findByLanguageAndTagName(languageId, tagName, pageable)
+                .map(this::convertToDTO);
+    }
+
     public ArticleDTO getArticleBySlug(String slug) {
-        Article article = articleRepository.findBySlug(slug)
-                .orElseThrow(() -> new RuntimeException("Article not found"));
+        Article article = articleRepository.findFirstBySlug(slug)
+                .orElseThrow(() -> new RuntimeException("Article not found: " + slug));
         return convertToDTO(article);
     }
 
@@ -61,62 +70,70 @@ public class ArticleService {
     }
 
     public ArticleDTO createArticle(ArticleDTO dto) {
-        System.out.println("=== Creating article ===");
-        System.out.println("Language ID: " + dto.getLanguageId());
-        System.out.println("Title: " + dto.getTitle());
-        System.out.println("Slug: " + dto.getSlug());
-        
         Language language = languageRepository.findById(dto.getLanguageId())
-                .orElseThrow(() -> new RuntimeException("Language not found"));
+                .orElseThrow(() -> new RuntimeException("Language not found: " + dto.getLanguageId()));
+
+        // Автогенерация slug из title
+        String baseSlug = SlugUtils.generate(dto.getTitle());
+        final Integer langId = language.getId();
+        String slug = SlugUtils.makeUnique(baseSlug,
+                candidate -> articleRepository.findByLanguageAndSlug(langId, candidate).isPresent());
 
         Article article = new Article();
         article.setLanguage(language);
-        article.setSlug(dto.getSlug());
+        article.setSlug(slug);
         article.setTitle(dto.getTitle());
         article.setStatus(dto.getStatus() != null ? dto.getStatus() : "draft");
 
-        // Save article first
         Article saved = articleRepository.save(article);
-        System.out.println("Article saved with ID: " + saved.getId());
 
         // Add sections
         if (dto.getSections() != null && !dto.getSections().isEmpty()) {
-            saved.setSections(dto.getSections().stream().map(sectionDTO -> {
+            saved.setSections(dto.getSections().stream()
+                    .map(sectionDTO -> {
                 ArticleSection section = new ArticleSection();
                 section.setArticle(saved);
                 section.setTitle(sectionDTO.getTitle());
                 section.setContent(sectionDTO.getContent());
-                section.setOrderNum(sectionDTO.getOrderNum());
-                section.setSectionType(new SectionType());
-                section.getSectionType().setId(sectionDTO.getSectionTypeId());
+                section.setOrderNum(sectionDTO.getOrderNum() != null ? sectionDTO.getOrderNum() : 0);
+                if (sectionDTO.getSectionTypeId() != null) {
+                    SectionType sectionType = sectionTypeRepository.findById(sectionDTO.getSectionTypeId())
+                            .orElseThrow(() -> new RuntimeException("SectionType not found: " + sectionDTO.getSectionTypeId()));
+                    section.setSectionType(sectionType);
+                }
                 return section;
             }).collect(Collectors.toList()));
         }
 
         // Add contacts
         if (dto.getContacts() != null && !dto.getContacts().isEmpty()) {
-            saved.setContacts(dto.getContacts().stream().map(contactDTO -> {
-                Contact contact = new Contact();
-                contact.setArticle(saved);
-                contact.setType(contactDTO.getType());
-                contact.setValue(contactDTO.getValue());
-                contact.setOrderNum(contactDTO.getOrderNum());
-                return contact;
-            }).collect(Collectors.toList()));
+            saved.setContacts(dto.getContacts().stream()
+                    .filter(contactDTO -> contactDTO.getValue() != null && !contactDTO.getValue().isBlank())
+                    .map(contactDTO -> {
+                        Contact contact = new Contact();
+                        contact.setArticle(saved);
+                        contact.setType(contactDTO.getType());
+                        contact.setValue(contactDTO.getValue());
+                        contact.setOrderNum(contactDTO.getOrderNum());
+                        return contact;
+                    }).collect(Collectors.toList()));
         }
 
         // Add media
         if (dto.getMedia() != null && !dto.getMedia().isEmpty()) {
-            saved.setMedia(dto.getMedia().stream().map(mediaDTO -> {
-                Media media = new Media();
-                media.setArticle(saved);
-                media.setDescription(mediaDTO.getDescription());
-                media.setUrl(mediaDTO.getUrl());
-                MediaType mediaType = mediaTypeRepository.findByCode(mediaDTO.getMediaType())
-                        .orElseThrow(() -> new RuntimeException("Media type not found"));
-                media.setMediaType(mediaType);
-                return media;
-            }).collect(Collectors.toList()));
+            saved.setMedia(dto.getMedia().stream()
+                    .filter(mediaDTO -> mediaDTO.getUrl() != null && !mediaDTO.getUrl().isBlank())
+                    .map(mediaDTO -> {
+                        Media media = new Media();
+                        media.setArticle(saved);
+                        media.setLanguage(language);
+                        media.setDescription(mediaDTO.getDescription());
+                        media.setUrl(mediaDTO.getUrl());
+                        MediaType mediaType = mediaTypeRepository.findByCode(mediaDTO.getMediaType())
+                                .orElseThrow(() -> new RuntimeException("Media type not found: " + mediaDTO.getMediaType()));
+                        media.setMediaType(mediaType);
+                        return media;
+                    }).collect(Collectors.toList()));
         }
 
         // Add categories
@@ -130,28 +147,26 @@ public class ArticleService {
         // Add tags
         if (dto.getTags() != null && !dto.getTags().isEmpty()) {
             saved.setTags(dto.getTags().stream().map(tagDTO -> {
-                Tag tag = tagRepository.findByName(tagDTO.getName())
+                if (tagDTO.getName() == null || tagDTO.getName().isBlank()) return null;
+                return tagRepository.findByNameAndLanguageId(tagDTO.getName(), language.getId())
                         .orElseGet(() -> {
                             Tag newTag = new Tag();
                             newTag.setName(tagDTO.getName());
+                            newTag.setLanguage(language);
                             return tagRepository.save(newTag);
                         });
-                return tag;
-            }).collect(Collectors.toList()));
+            }).filter(t -> t != null).collect(Collectors.toList()));
         }
 
         articleRepository.save(saved);
-        System.out.println("Article fully saved");
-        
-        // Create translations for other languages asynchronously
+
+        // Создаём переводы асинхронно
         new Thread(() -> {
             try {
-                Thread.sleep(500); // Small delay to ensure article is committed
-                System.out.println("Starting translation creation for article ID: " + saved.getId());
+                Thread.sleep(500);
                 createTranslations(saved);
             } catch (Exception e) {
                 System.err.println("Error in translation thread: " + e.getMessage());
-                e.printStackTrace();
             }
         }).start();
 
@@ -160,53 +175,86 @@ public class ArticleService {
 
     public ArticleDTO updateArticle(Integer id, ArticleDTO dto) {
         Article article = articleRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Article not found"));
+                .orElseThrow(() -> new RuntimeException("Article not found: " + id));
 
-        article.setTitle(dto.getTitle());
-        article.setSlug(dto.getSlug());
-        article.setStatus(dto.getStatus());
+        // Если title изменился — регенерируем slug
+        if (dto.getTitle() != null && !dto.getTitle().equals(article.getTitle())) {
+            String baseSlug = SlugUtils.generate(dto.getTitle());
+            final Integer langId = article.getLanguage().getId();
+            final Integer articleId = article.getId();
+            String newSlug = SlugUtils.makeUnique(baseSlug,
+                    candidate -> articleRepository.findByLanguageAndSlug(langId, candidate)
+                            .map(a -> !a.getId().equals(articleId))
+                            .orElse(false));
+            article.setSlug(newSlug);
+            article.setTitle(dto.getTitle());
+        }
+
+        if (dto.getStatus() != null) article.setStatus(dto.getStatus());
 
         // Update sections
         if (dto.getSections() != null) {
-            article.getSections().clear();
-            article.setSections(dto.getSections().stream().map(sectionDTO -> {
-                ArticleSection section = new ArticleSection();
-                section.setArticle(article);
-                section.setTitle(sectionDTO.getTitle());
-                section.setContent(sectionDTO.getContent());
-                section.setOrderNum(sectionDTO.getOrderNum());
-                section.setSectionType(new SectionType());
-                section.getSectionType().setId(sectionDTO.getSectionTypeId());
-                return section;
-            }).collect(Collectors.toList()));
+            if (article.getSections() == null) {
+                article.setSections(new ArrayList<>());
+            } else {
+                article.getSections().clear();
+            }
+            article.getSections().addAll(dto.getSections().stream()
+                    .map(sectionDTO -> {
+                        ArticleSection section = new ArticleSection();
+                        section.setArticle(article);
+                        section.setTitle(sectionDTO.getTitle());
+                        section.setContent(sectionDTO.getContent());
+                        section.setOrderNum(sectionDTO.getOrderNum() != null ? sectionDTO.getOrderNum() : 0);
+                        if (sectionDTO.getSectionTypeId() != null) {
+                            SectionType sectionType = sectionTypeRepository.findById(sectionDTO.getSectionTypeId())
+                                    .orElseThrow(() -> new RuntimeException("SectionType not found: " + sectionDTO.getSectionTypeId()));
+                            section.setSectionType(sectionType);
+                        }
+                        return section;
+                    }).collect(Collectors.toList()));
         }
 
         // Update contacts
         if (dto.getContacts() != null) {
-            article.getContacts().clear();
-            article.setContacts(dto.getContacts().stream().map(contactDTO -> {
-                Contact contact = new Contact();
-                contact.setArticle(article);
-                contact.setType(contactDTO.getType());
-                contact.setValue(contactDTO.getValue());
-                contact.setOrderNum(contactDTO.getOrderNum());
-                return contact;
-            }).collect(Collectors.toList()));
+            if (article.getContacts() == null) {
+                article.setContacts(new ArrayList<>());
+            } else {
+                article.getContacts().clear();
+            }
+            article.getContacts().addAll(dto.getContacts().stream()
+                    .filter(contactDTO -> contactDTO.getValue() != null && !contactDTO.getValue().isBlank())
+                    .map(contactDTO -> {
+                        Contact contact = new Contact();
+                        contact.setArticle(article);
+                        contact.setType(contactDTO.getType());
+                        contact.setValue(contactDTO.getValue());
+                        contact.setOrderNum(contactDTO.getOrderNum());
+                        return contact;
+                    }).collect(Collectors.toList()));
         }
 
         // Update media
         if (dto.getMedia() != null) {
-            article.getMedia().clear();
-            article.setMedia(dto.getMedia().stream().map(mediaDTO -> {
-                Media media = new Media();
-                media.setArticle(article);
-                media.setDescription(mediaDTO.getDescription());
-                media.setUrl(mediaDTO.getUrl());
-                MediaType mediaType = mediaTypeRepository.findByCode(mediaDTO.getMediaType())
-                        .orElseThrow(() -> new RuntimeException("Media type not found"));
-                media.setMediaType(mediaType);
-                return media;
-            }).collect(Collectors.toList()));
+            if (article.getMedia() == null) {
+                article.setMedia(new ArrayList<>());
+            } else {
+                article.getMedia().clear();
+            }
+            Language language = article.getLanguage();
+            article.getMedia().addAll(dto.getMedia().stream()
+                    .filter(mediaDTO -> mediaDTO.getUrl() != null && !mediaDTO.getUrl().isBlank())
+                    .map(mediaDTO -> {
+                        Media media = new Media();
+                        media.setArticle(article);
+                        media.setLanguage(language);
+                        media.setDescription(mediaDTO.getDescription());
+                        media.setUrl(mediaDTO.getUrl());
+                        MediaType mediaType = mediaTypeRepository.findByCode(mediaDTO.getMediaType())
+                                .orElseThrow(() -> new RuntimeException("Media type not found: " + mediaDTO.getMediaType()));
+                        media.setMediaType(mediaType);
+                        return media;
+                    }).collect(Collectors.toList()));
         }
 
         // Update categories
@@ -219,15 +267,17 @@ public class ArticleService {
 
         // Update tags
         if (dto.getTags() != null) {
+            Language language = article.getLanguage();
             article.setTags(dto.getTags().stream().map(tagDTO -> {
-                Tag tag = tagRepository.findByName(tagDTO.getName())
+                if (tagDTO.getName() == null || tagDTO.getName().isBlank()) return null;
+                return tagRepository.findByNameAndLanguageId(tagDTO.getName(), language.getId())
                         .orElseGet(() -> {
                             Tag newTag = new Tag();
                             newTag.setName(tagDTO.getName());
+                            newTag.setLanguage(language);
                             return tagRepository.save(newTag);
                         });
-                return tag;
-            }).collect(Collectors.toList()));
+            }).filter(t -> t != null).collect(Collectors.toList()));
         }
 
         Article updated = articleRepository.save(article);
@@ -238,100 +288,93 @@ public class ArticleService {
         articleRepository.deleteById(id);
     }
 
+    public ArticleDTO updateStatus(Integer id, String status) {
+        Article article = articleRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Article not found: " + id));
+        article.setStatus(status);
+        articleRepository.save(article);
+        return convertToDTO(article);
+    }
+
     private void createTranslations(Article originalArticle) {
-        // Create translations for other languages (2=Belarusian, 3=English, 4=Chinese)
         Integer[] targetLanguageIds = {2, 3, 4};
-        String sourceLanguage = "ru";
-        
+        String sourceLang = "ru";
+
         for (Integer targetLangId : targetLanguageIds) {
             try {
-                Language targetLanguage = languageRepository.findById(targetLangId)
-                        .orElse(null);
-                
-                if (targetLanguage == null) {
-                    System.out.println("Language not found for ID: " + targetLangId);
+                Language targetLanguage = languageRepository.findById(targetLangId).orElse(null);
+                if (targetLanguage == null) continue;
+
+                String targetLangCode = translationService.getLanguageCode(targetLangId);
+
+                // Проверяем — перевод уже существует?
+                if (articleRepository.findByLanguageAndSlug(targetLangId, originalArticle.getSlug()).isPresent()) {
                     continue;
                 }
 
-                String targetLangCode = translationService.getLanguageCode(targetLangId);
-                System.out.println("Creating translation for language: " + targetLangCode);
+                Article translation = new Article();
+                translation.setLanguage(targetLanguage);
+                translation.setSlug(originalArticle.getSlug());
+                translation.setTitle(translationService.translate(originalArticle.getTitle(), sourceLang, targetLangCode));
+                translation.setStatus(originalArticle.getStatus());
 
-                Article translatedArticle = new Article();
-                translatedArticle.setLanguage(targetLanguage);
-                translatedArticle.setSlug(originalArticle.getSlug());
-                
-                String translatedTitle = translationService.translate(originalArticle.getTitle(), sourceLanguage, targetLangCode);
-                System.out.println("Original title: " + originalArticle.getTitle() + " -> Translated: " + translatedTitle);
-                translatedArticle.setTitle(translatedTitle);
-                translatedArticle.setStatus(originalArticle.getStatus());
+                Article saved = articleRepository.save(translation);
 
-                // Save article first
-                Article savedTranslation = articleRepository.save(translatedArticle);
-                System.out.println("Article saved with ID: " + savedTranslation.getId());
-
-                // Translate and save sections
+                // Секции
                 if (originalArticle.getSections() != null && !originalArticle.getSections().isEmpty()) {
-                    java.util.List<ArticleSection> translatedSections = new java.util.ArrayList<>();
-                    for (ArticleSection section : originalArticle.getSections()) {
-                        ArticleSection translatedSection = new ArticleSection();
-                        translatedSection.setArticle(savedTranslation);
-                        translatedSection.setTitle(translationService.translate(section.getTitle(), sourceLanguage, targetLangCode));
-                        translatedSection.setContent(translationService.translate(section.getContent(), sourceLanguage, targetLangCode));
-                        translatedSection.setOrderNum(section.getOrderNum());
-                        translatedSection.setSectionType(section.getSectionType());
-                        translatedSections.add(translatedSection);
+                    List<ArticleSection> sections = new ArrayList<>();
+                    for (ArticleSection s : originalArticle.getSections()) {
+                        ArticleSection ts = new ArticleSection();
+                        ts.setArticle(saved);
+                        ts.setTitle(s.getTitle() != null ? translationService.translate(s.getTitle(), sourceLang, targetLangCode) : null);
+                        ts.setContent(s.getContent() != null ? translationService.translate(s.getContent(), sourceLang, targetLangCode) : null);
+                        ts.setOrderNum(s.getOrderNum());
+                        ts.setSectionType(s.getSectionType());
+                        sections.add(ts);
                     }
-                    savedTranslation.setSections(translatedSections);
+                    saved.setSections(sections);
                 }
 
-                // Copy contacts
+                // Контакты
                 if (originalArticle.getContacts() != null && !originalArticle.getContacts().isEmpty()) {
-                    java.util.List<Contact> translatedContacts = new java.util.ArrayList<>();
-                    for (Contact contact : originalArticle.getContacts()) {
-                        Contact translatedContact = new Contact();
-                        translatedContact.setArticle(savedTranslation);
-                        translatedContact.setType(contact.getType());
-                        translatedContact.setValue(contact.getValue());
-                        translatedContact.setOrderNum(contact.getOrderNum());
-                        translatedContacts.add(translatedContact);
+                    List<Contact> contacts = new ArrayList<>();
+                    for (Contact c : originalArticle.getContacts()) {
+                        Contact tc = new Contact();
+                        tc.setArticle(saved);
+                        tc.setType(c.getType());
+                        tc.setValue(c.getValue());
+                        tc.setOrderNum(c.getOrderNum());
+                        contacts.add(tc);
                     }
-                    savedTranslation.setContacts(translatedContacts);
+                    saved.setContacts(contacts);
                 }
 
-                // Copy and translate media
+                // Медиа
                 if (originalArticle.getMedia() != null && !originalArticle.getMedia().isEmpty()) {
-                    java.util.List<Media> translatedMedia = new java.util.ArrayList<>();
-                    for (Media media : originalArticle.getMedia()) {
-                        Media translatedMediaItem = new Media();
-                        translatedMediaItem.setArticle(savedTranslation);
-                        translatedMediaItem.setMediaType(media.getMediaType());
-                        translatedMediaItem.setDescription(translationService.translate(media.getDescription(), sourceLanguage, targetLangCode));
-                        translatedMediaItem.setUrl(media.getUrl());
-                        translatedMedia.add(translatedMediaItem);
+                    List<Media> mediaList = new ArrayList<>();
+                    for (Media m : originalArticle.getMedia()) {
+                        Media tm = new Media();
+                        tm.setArticle(saved);
+                        tm.setMediaType(m.getMediaType());
+                        tm.setLanguage(targetLanguage);
+                        tm.setDescription(m.getDescription() != null ? translationService.translate(m.getDescription(), sourceLang, targetLangCode) : null);
+                        tm.setUrl(m.getUrl());
+                        mediaList.add(tm);
                     }
-                    savedTranslation.setMedia(translatedMedia);
+                    saved.setMedia(mediaList);
                 }
 
-                // Copy categories
-                if (originalArticle.getCategories() != null && !originalArticle.getCategories().isEmpty()) {
-                    savedTranslation.setCategories(originalArticle.getCategories());
-                }
+                // Категории и теги — копируем как есть
+                if (originalArticle.getCategories() != null) saved.setCategories(originalArticle.getCategories());
+                if (originalArticle.getTags() != null) saved.setTags(originalArticle.getTags());
 
-                // Copy tags
-                if (originalArticle.getTags() != null && !originalArticle.getTags().isEmpty()) {
-                    savedTranslation.setTags(originalArticle.getTags());
-                }
+                articleRepository.save(saved);
 
-                // Save everything
-                articleRepository.save(savedTranslation);
-                System.out.println("Translation created successfully for language: " + targetLangCode);
             } catch (Exception e) {
-                System.err.println("Error creating translation for language " + targetLangId + ": " + e.getMessage());
-                e.printStackTrace();
+                System.err.println("Translation error for lang " + targetLangId + ": " + e.getMessage());
             }
         }
     }
-
     private ArticleDTO convertToDTO(Article article) {
         ArticleDTO dto = new ArticleDTO();
         dto.setId(article.getId());
@@ -368,7 +411,12 @@ public class ArticleService {
 
         if (article.getMedia() != null) {
             dto.setMedia(article.getMedia().stream()
-                    .map(media -> new MediaDTO(media.getId(), media.getMediaType().getCode(), media.getDescription(), media.getUrl()))
+                    .map(media -> new MediaDTO(
+                            media.getId(),
+                            media.getMediaType().getCode(),
+                            media.getLanguage() != null ? media.getLanguage().getId() : null,
+                            media.getDescription(),
+                            media.getUrl()))
                     .collect(Collectors.toList()));
         }
 
@@ -378,8 +426,10 @@ public class ArticleService {
     private ArticleSectionDTO convertSectionToDTO(ArticleSection section) {
         ArticleSectionDTO dto = new ArticleSectionDTO();
         dto.setId(section.getId());
-        dto.setSectionTypeId(section.getSectionType().getId());
-        dto.setSectionTypeName(section.getSectionType().getName());
+        if (section.getSectionType() != null) {
+            dto.setSectionTypeId(section.getSectionType().getId());
+            dto.setSectionTypeName(section.getSectionType().getName());
+        }
         dto.setOrderNum(section.getOrderNum());
         dto.setTitle(section.getTitle());
         dto.setContent(section.getContent());
