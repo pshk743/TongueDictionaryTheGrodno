@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Предпросмотр статьи — Словарь Гродно</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .preview-banner {
+            background: #f39c12;
+            color: #fff;
+            text-align: center;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        .preview-banner a {
+            color: #fff;
+            text-decoration: underline;
+            margin-left: 16px;
+        }
+        #previewContent {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px 60px;
+        }
+        .error-box {
+            background: #fdecea;
+            border: 1px solid #e74c3c;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            color: #c0392b;
+        }
+    </style>
+</head>
+<body>
+
+<div class="preview-banner">
+    ⚠️ Режим предпросмотра — статья может быть не опубликована
+    <a href="/admin.html">← Вернуться в админ-панель</a>
+</div>
+
+<div id="previewContent">
+    <div class="loading">
+        <div class="spinner"></div>
+        <p>Загрузка статьи...</p>
+    </div>
+</div>
+
+<script>
+(async function () {
+    const API_BASE = '/api';
+    const params   = new URLSearchParams(window.location.search);
+    const id       = params.get('id');
+    const container = document.getElementById('previewContent');
+
+    if (!id) {
+        container.innerHTML = '<div class="error-box"><h2>Ошибка</h2><p>Параметр <code>?id=</code> не указан.</p></div>';
+        return;
+    }
+
+    let article;
+    try {
+        const res = await fetch(`${API_BASE}/admin/articles/${id}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        article = await res.json();
+    } catch (e) {
+        container.innerHTML = `<div class="error-box"><h2>Не удалось загрузить статью</h2><p>${e.message}</p></div>`;
+        return;
+    }
+
+    document.title = article.title + ' — Предпросмотр';
+
+    const CONTACT_ICONS = {
+        website: '🌐', phone: '📞', email: '✉️', address: '📍',
+        vk: '💬', telegram: '✈️', instagram: '📸', youtube: '▶️', other: '🔗'
+    };
+
+    function renderContact(c) {
+        const icon = CONTACT_ICONS[c.type] || '🔗';
+        let val = c.value;
+        if (['website','vk','telegram','instagram','youtube','other'].includes(c.type))
+            val = `<a href="${c.value}" target="_blank" rel="noopener">${c.value}</a>`;
+        else if (c.type === 'phone')
+            val = `<a href="tel:${c.value}">${c.value}</a>`;
+        else if (c.type === 'email')
+            val = `<a href="mailto:${c.value}">${c.value}</a>`;
+        return `<div class="contact-item">
+                    <span class="contact-icon">${icon}</span>
+                    <div class="contact-value">${val}</div>
+                </div>`;
+    }
+
+    function extractYoutubeId(url) {
+        const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/);
+        return m ? m[1] : '';
+    }
+
+    function renderMedia(m) {
+        if (m.mediaType === 'youtube') {
+            const vid = extractYoutubeId(m.url);
+            return `<div class="media-item">
+                        <iframe src="https://www.youtube.com/embed/${vid}" allowfullscreen></iframe>
+                        <div class="media-item-link">${m.description || 'YouTube'}</div>
+                    </div>`;
+        }
+        return `<div class="media-item">
+                    <div class="media-item-link">
+                        <a href="${m.url}" target="_blank" rel="noopener">${m.description || m.url}</a>
+                    </div>
+                </div>`;
+    }
+
+    function renderSection(s) {
+        if (s.title === '__heading__') {
+            return `<div class="section-group-heading"><h2>${s.content || ''}</h2></div>`;
+        }
+        let contentHtml = '';
+        if (s.content) {
+            try {
+                const fields = JSON.parse(s.content);
+                if (Array.isArray(fields) && fields.length > 0) {
+                    contentHtml = `<table class="section-fields-table"><tbody>
+                        ${fields.map(f => `<tr>
+                            <td class="field-key">${f.key}</td>
+                            <td class="field-value">${f.value}</td>
+                        </tr>`).join('')}
+                    </tbody></table>`;
+                }
+            } catch (_) {
+                contentHtml = `<div class="section-rich-content">${s.content}</div>`;
+            }
+        }
+        const typeTitle = s.sectionTypeName
+            ? `<h2 class="section-type-title">${s.sectionTypeName}</h2>` : '';
+        return `<div class="section">${typeTitle}${contentHtml}</div>`;
+    }
+
+    // ── Build HTML ──────────────────────────────────────────────────────────
+
+    const langMap   = { 1: 'РУ', 2: 'БЕ', 3: 'EN', 4: 'ZH' };
+    const statusMap = { draft: 'Черновик', published: 'Опубликовано', archived: 'Архив' };
+
+    const categoriesHtml = article.categories && article.categories.length
+        ? article.categories.map(c => `<span class="category-badge">${c.name}</span>`).join('')
+        : '';
+
+    const tagsHtml = article.tags && article.tags.length
+        ? article.tags.map(t => `<span class="tag">${t.name}</span>`).join('')
+        : '';
+
+    const sectionsHtml = (article.sections || [])
+        .sort((a, b) => (a.orderNum || 0) - (b.orderNum || 0))
+        .map(renderSection).join('');
+
+    const contactsHtml = (article.contacts || []).length
+        ? `<div class="contacts-section">
+               <h3>Контакты</h3>
+               ${article.contacts.sort((a,b)=>(a.orderNum||0)-(b.orderNum||0)).map(renderContact).join('')}
+           </div>` : '';
+
+    const mediaHtml = (article.media || []).length
+        ? `<div class="media-section">
+               <h3>Медиа</h3>
+               <div class="media-grid">
+                   ${article.media.map(renderMedia).join('')}
+               </div>
+           </div>` : '';
+
+    const tagsBlockHtml = tagsHtml
+        ? `<div style="margin-top:30px">
+               <h3 style="color:var(--primary-color);margin-bottom:12px">Теги</h3>
+               <div class="article-tags">${tagsHtml}</div>
+           </div>` : '';
+
+    container.innerHTML = `
+        <div class="article-detail">
+            <div class="article-header">
+                <h1>${article.title}</h1>
+                <div class="article-meta">
+                    <span>📅 ${new Date(article.createdAt).toLocaleDateString('ru-RU')}</span>
+                    <span>🌐 ${langMap[article.languageId] || '?'}</span>
+                    <span>📌 ${statusMap[article.status] || article.status}</span>
+                    ${categoriesHtml ? `<span>${categoriesHtml}</span>` : ''}
+                </div>
+            </div>
+
+            <div class="article-sections">${sectionsHtml}</div>
+
+            ${contactsHtml}
+            ${mediaHtml}
+            ${tagsBlockHtml}
+        </div>
+    `;
+})();
+</script>
+
+</body>
+</html>
