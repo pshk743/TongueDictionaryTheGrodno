@@ -1,35 +1,32 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: grodno_postgres
     environment:
       POSTGRES_DB: the_grodno_urban_tongue_dictionary
-      POSTGRES_USER: uservnk
-      POSTGRES_PASSWORD: qwerty
+      POSTGRES_USER: ${CULTURE_DB_USER:-uservnk}
+      POSTGRES_PASSWORD: ${CULTURE_DB_PASSWORD:?Set CULTURE_DB_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "15436:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U uservnk"]
+      test: ["CMD-SHELL", "pg_isready -U ${CULTURE_DB_USER:-uservnk}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  backend:
+  culture-service:
     build: .
-    container_name: grodno_backend
     ports:
-      - "8080:8080"
+      - "8096:8086"
     environment:
+      SERVER_PORT: 8086
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/the_grodno_urban_tongue_dictionary
-      SPRING_DATASOURCE_USERNAME: uservnk
-      SPRING_DATASOURCE_PASSWORD: qwerty
+      SPRING_DATASOURCE_USERNAME: ${CULTURE_DB_USER:-uservnk}
+      SPRING_DATASOURCE_PASSWORD: ${CULTURE_DB_PASSWORD:?Set CULTURE_DB_PASSWORD in .env}
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - .:/app
 
 volumes:
   postgres_data:
