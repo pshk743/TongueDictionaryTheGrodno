@@ -1,4 +1,4 @@
-package com.autopay.tonguedictionarythegrodno.dto;
+package regionaltourism.culture.api.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
