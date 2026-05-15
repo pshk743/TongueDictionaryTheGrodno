@@ -1,4 +1,4 @@
-package com.autopay.tonguedictionarythegrodno.entity;
+package regionaltourism.culture.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -7,20 +7,27 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "languages")
+@Table(name = "contacts")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class Language {
+public class Contact {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
-    @Column(unique = true, nullable = false, length = 10)
-    private String code;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "article_id", nullable = false)
+    private Article article;
 
-    @Column(nullable = false, length = 100)
-    private String name;
+    @Column(length = 100)
+    private String type;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String value;
+
+    @Column(name = "order_num")
+    private Integer orderNum;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
