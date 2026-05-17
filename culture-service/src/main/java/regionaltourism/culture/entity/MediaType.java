@@ -1,4 +1,4 @@
-package com.autopay.tonguedictionarythegrodno.entity;
+package regionaltourism.culture.entity;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
