@@ -1,6 +1,6 @@
-package com.autopay.tonguedictionarythegrodno.repository;
+package regionaltourism.culture.repository;
 
-import com.autopay.tonguedictionarythegrodno.entity.Article;
+import regionaltourism.culture.entity.Article;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -15,7 +15,7 @@ public interface ArticleRepository extends JpaRepository<Article, Integer> {
     Optional<Article> findBySlug(String slug);
 
     // Находит первую статью с данным slug (для fallback без языка)
-    Optional<Article> findFirstBySlug(String slug);
+    Optional<Article> findFirstBySlugAndStatus(String slug, String status);
 
     Page<Article> findByLanguageIdAndStatus(Integer languageId, String status, Pageable pageable);
 
@@ -49,4 +49,5 @@ public interface ArticleRepository extends JpaRepository<Article, Integer> {
     @Query("SELECT a FROM Article a WHERE a.language.id = :languageId AND a.slug = :slug")
     java.util.Optional<Article> findByLanguageAndSlug(@Param("languageId") Integer languageId,
                                                        @Param("slug") String slug);
+    Optional<Article> findByLanguageIdAndSlugAndStatus(Integer languageId, String slug, String status);
 }
