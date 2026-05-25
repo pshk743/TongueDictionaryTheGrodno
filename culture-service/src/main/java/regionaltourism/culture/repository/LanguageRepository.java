@@ -1,6 +1,6 @@
-package com.autopay.tonguedictionarythegrodno.repository;
+package regionaltourism.culture.repository;
 
-import com.autopay.tonguedictionarythegrodno.entity.Language;
+import regionaltourism.culture.entity.Language;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
