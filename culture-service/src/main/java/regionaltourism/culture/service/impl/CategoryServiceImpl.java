@@ -1,10 +1,12 @@
-package com.autopay.tonguedictionarythegrodno.service;
+package regionaltourism.culture.service.impl;
 
-import com.autopay.tonguedictionarythegrodno.dto.CategoryDTO;
-import com.autopay.tonguedictionarythegrodno.entity.Category;
-import com.autopay.tonguedictionarythegrodno.entity.Language;
-import com.autopay.tonguedictionarythegrodno.repository.CategoryRepository;
-import com.autopay.tonguedictionarythegrodno.repository.LanguageRepository;
+import regionaltourism.culture.service.CategoryService;
+
+import regionaltourism.culture.api.dto.CategoryDTO;
+import regionaltourism.culture.entity.Category;
+import regionaltourism.culture.entity.Language;
+import regionaltourism.culture.repository.CategoryRepository;
+import regionaltourism.culture.repository.LanguageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,29 +17,33 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class CategoryService {
+public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final LanguageRepository languageRepository;
 
+    @Override
     public List<CategoryDTO> getRootCategories(Integer languageId) {
         return categoryRepository.findByLanguageIdAndParentIsNull(languageId).stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
 
+    @Override
     public List<CategoryDTO> getAllCategories(Integer languageId) {
         return categoryRepository.findByLanguageId(languageId).stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
 
+    @Override
     public CategoryDTO getCategoryById(Integer id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Category not found: " + id));
         return convertToDTO(category);
     }
 
+    @Override
     public CategoryDTO createCategory(CategoryDTO dto) {
         Integer languageId = dto.getLanguageId() != null ? dto.getLanguageId() : 1;
         Language language = languageRepository.findById(languageId)
@@ -59,6 +65,7 @@ public class CategoryService {
         return convertToDTO(categoryRepository.save(category));
     }
 
+    @Override
     public CategoryDTO updateCategory(Integer id, CategoryDTO dto) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Category not found: " + id));
@@ -99,6 +106,7 @@ public class CategoryService {
         return false;
     }
 
+    @Override
     public void deleteCategory(Integer id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Category not found: " + id));
