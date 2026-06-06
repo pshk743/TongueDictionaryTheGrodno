@@ -1,12 +1,14 @@
-package com.autopay.tonguedictionarythegrodno.service;
+package regionaltourism.culture.service.impl;
 
-import com.autopay.tonguedictionarythegrodno.dto.SectionAttributeDTO;
-import com.autopay.tonguedictionarythegrodno.entity.Language;
-import com.autopay.tonguedictionarythegrodno.entity.SectionAttribute;
-import com.autopay.tonguedictionarythegrodno.entity.SectionType;
-import com.autopay.tonguedictionarythegrodno.repository.LanguageRepository;
-import com.autopay.tonguedictionarythegrodno.repository.SectionAttributeRepository;
-import com.autopay.tonguedictionarythegrodno.repository.SectionTypeRepository;
+import regionaltourism.culture.service.SectionAttributeService;
+
+import regionaltourism.culture.api.dto.SectionAttributeDTO;
+import regionaltourism.culture.entity.Language;
+import regionaltourism.culture.entity.SectionAttribute;
+import regionaltourism.culture.entity.SectionType;
+import regionaltourism.culture.repository.LanguageRepository;
+import regionaltourism.culture.repository.SectionAttributeRepository;
+import regionaltourism.culture.repository.SectionTypeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,12 +19,13 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class SectionAttributeService {
+public class SectionAttributeServiceImpl implements SectionAttributeService {
 
     private final SectionAttributeRepository sectionAttributeRepository;
     private final SectionTypeRepository sectionTypeRepository;
     private final LanguageRepository languageRepository;
 
+    @Override
     public List<SectionAttributeDTO> getAttributesBySectionType(Integer sectionTypeId) {
         return sectionAttributeRepository
                 .findBySectionTypeIdOrderByOrderNum(sectionTypeId)
@@ -31,6 +34,7 @@ public class SectionAttributeService {
                 .collect(Collectors.toList());
     }
 
+    @Override
     public List<SectionAttributeDTO> getAttributesBySectionTypeAndLanguage(Integer sectionTypeId, Integer languageId) {
         return sectionAttributeRepository
                 .findBySectionTypeIdAndLanguageIdOrderByOrderNum(sectionTypeId, languageId)
@@ -39,6 +43,7 @@ public class SectionAttributeService {
                 .collect(Collectors.toList());
     }
 
+    @Override
     public SectionAttributeDTO createAttribute(SectionAttributeDTO dto) {
         SectionType sectionType = sectionTypeRepository.findById(dto.getSectionTypeId())
                 .orElseThrow(() -> new RuntimeException("SectionType not found: " + dto.getSectionTypeId()));
@@ -55,6 +60,7 @@ public class SectionAttributeService {
         return convertToDTO(sectionAttributeRepository.save(attr));
     }
 
+    @Override
     public SectionAttributeDTO updateAttribute(Integer id, SectionAttributeDTO dto) {
         SectionAttribute attr = sectionAttributeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("SectionAttribute not found: " + id));
@@ -72,10 +78,12 @@ public class SectionAttributeService {
         return convertToDTO(sectionAttributeRepository.save(attr));
     }
 
+    @Override
     public void deleteAttribute(Integer id) {
         sectionAttributeRepository.deleteById(id);
     }
 
+    @Override
     public void deleteAttributesBySectionType(Integer sectionTypeId) {
         sectionAttributeRepository.deleteBySectionTypeId(sectionTypeId);
     }
