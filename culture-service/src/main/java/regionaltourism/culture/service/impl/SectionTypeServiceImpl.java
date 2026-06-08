@@ -1,12 +1,14 @@
-package com.autopay.tonguedictionarythegrodno.service;
+package regionaltourism.culture.service.impl;
 
-import com.autopay.tonguedictionarythegrodno.dto.SectionAttributeDTO;
-import com.autopay.tonguedictionarythegrodno.dto.SectionTypeDTO;
-import com.autopay.tonguedictionarythegrodno.entity.Language;
-import com.autopay.tonguedictionarythegrodno.entity.SectionType;
-import com.autopay.tonguedictionarythegrodno.repository.LanguageRepository;
-import com.autopay.tonguedictionarythegrodno.repository.SectionAttributeRepository;
-import com.autopay.tonguedictionarythegrodno.repository.SectionTypeRepository;
+import regionaltourism.culture.service.SectionTypeService;
+
+import regionaltourism.culture.api.dto.SectionAttributeDTO;
+import regionaltourism.culture.api.dto.SectionTypeDTO;
+import regionaltourism.culture.entity.Language;
+import regionaltourism.culture.entity.SectionType;
+import regionaltourism.culture.repository.LanguageRepository;
+import regionaltourism.culture.repository.SectionAttributeRepository;
+import regionaltourism.culture.repository.SectionTypeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,12 +19,13 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class SectionTypeService {
+public class SectionTypeServiceImpl implements SectionTypeService {
 
     private final SectionTypeRepository sectionTypeRepository;
     private final SectionAttributeRepository sectionAttributeRepository;
     private final LanguageRepository languageRepository;
 
+    @Override
     public List<SectionTypeDTO> getAllSectionTypes() {
         return sectionTypeRepository.findAll()
                 .stream()
@@ -30,6 +33,7 @@ public class SectionTypeService {
                 .collect(Collectors.toList());
     }
 
+    @Override
     public List<SectionTypeDTO> getSectionTypesByLanguage(Integer languageId) {
         return sectionTypeRepository.findByLanguageId(languageId)
                 .stream()
@@ -37,12 +41,14 @@ public class SectionTypeService {
                 .collect(Collectors.toList());
     }
 
+    @Override
     public SectionTypeDTO getSectionTypeById(Integer id) {
         SectionType st = sectionTypeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("SectionType not found: " + id));
         return convertToDTOWithAttributes(st);
     }
 
+    @Override
     public SectionTypeDTO createSectionType(SectionTypeDTO dto) {
         Language language = languageRepository.findById(dto.getLanguageId())
                 .orElseThrow(() -> new RuntimeException("Language not found: " + dto.getLanguageId()));
@@ -55,6 +61,7 @@ public class SectionTypeService {
         return convertToDTO(sectionTypeRepository.save(st));
     }
 
+    @Override
     public SectionTypeDTO updateSectionType(Integer id, SectionTypeDTO dto) {
         SectionType st = sectionTypeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("SectionType not found: " + id));
@@ -65,6 +72,7 @@ public class SectionTypeService {
         return convertToDTO(sectionTypeRepository.save(st));
     }
 
+    @Override
     public void deleteSectionType(Integer id) {
         sectionTypeRepository.deleteById(id);
     }
