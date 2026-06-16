@@ -1,7 +1,7 @@
-package com.autopay.tonguedictionarythegrodno.controller;
+package regionaltourism.culture.controller;
 
-import com.autopay.tonguedictionarythegrodno.dto.SectionTypeDTO;
-import com.autopay.tonguedictionarythegrodno.service.SectionTypeService;
+import regionaltourism.culture.api.dto.SectionTypeDTO;
+import regionaltourism.culture.service.SectionTypeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

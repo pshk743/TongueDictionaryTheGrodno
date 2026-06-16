@@ -1,7 +1,7 @@
-package com.autopay.tonguedictionarythegrodno.controller;
+package regionaltourism.culture.controller;
 
-import com.autopay.tonguedictionarythegrodno.entity.MediaType;
-import com.autopay.tonguedictionarythegrodno.repository.MediaTypeRepository;
+import regionaltourism.culture.entity.MediaType;
+import regionaltourism.culture.repository.MediaTypeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
