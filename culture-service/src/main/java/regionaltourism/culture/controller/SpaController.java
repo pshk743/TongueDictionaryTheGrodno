@@ -1,4 +1,4 @@
-package com.autopay.tonguedictionarythegrodno.controller;
+package regionaltourism.culture.controller;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
