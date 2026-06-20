@@ -1,7 +1,7 @@
-package com.autopay.tonguedictionarythegrodno.controller;
+package regionaltourism.culture.controller;
 
-import com.autopay.tonguedictionarythegrodno.dto.ArticleDTO;
-import com.autopay.tonguedictionarythegrodno.service.ArticleService;
+import regionaltourism.culture.api.dto.ArticleDTO;
+import regionaltourism.culture.service.ArticleService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,9 +27,7 @@ public class AdminArticleController {
 
     @PostMapping
     public ResponseEntity<ArticleDTO> createArticle(@RequestBody ArticleDTO dto) {
-        System.out.println("Creating article: " + dto.getTitle());
         ArticleDTO created = articleService.createArticle(dto);
-        System.out.println("Article created with ID: " + created.getId());
         return ResponseEntity.ok(created);
     }
 

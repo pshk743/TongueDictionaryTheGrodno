@@ -1,13 +1,15 @@
-package com.autopay.tonguedictionarythegrodno.service;
+package regionaltourism.culture.service.impl;
 
-import com.autopay.tonguedictionarythegrodno.dto.CategorySectionTypeDTO;
-import com.autopay.tonguedictionarythegrodno.dto.SectionTypeDTO;
-import com.autopay.tonguedictionarythegrodno.entity.Category;
-import com.autopay.tonguedictionarythegrodno.entity.CategorySectionType;
-import com.autopay.tonguedictionarythegrodno.entity.SectionType;
-import com.autopay.tonguedictionarythegrodno.repository.CategoryRepository;
-import com.autopay.tonguedictionarythegrodno.repository.CategorySectionTypeRepository;
-import com.autopay.tonguedictionarythegrodno.repository.SectionTypeRepository;
+import regionaltourism.culture.service.CategorySectionTypeService;
+
+import regionaltourism.culture.api.dto.CategorySectionTypeDTO;
+import regionaltourism.culture.api.dto.SectionTypeDTO;
+import regionaltourism.culture.entity.Category;
+import regionaltourism.culture.entity.CategorySectionType;
+import regionaltourism.culture.entity.SectionType;
+import regionaltourism.culture.repository.CategoryRepository;
+import regionaltourism.culture.repository.CategorySectionTypeRepository;
+import regionaltourism.culture.repository.SectionTypeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +20,7 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class CategorySectionTypeService {
+public class CategorySectionTypeServiceImpl implements CategorySectionTypeService {
 
     private final CategorySectionTypeRepository categorySectionTypeRepository;
     private final CategoryRepository categoryRepository;
@@ -27,6 +29,7 @@ public class CategorySectionTypeService {
     /**
      * Получить все типы секций для категории
      */
+    @Override
     public List<CategorySectionTypeDTO> getSectionTypesByCategory(Integer categoryId) {
         return categorySectionTypeRepository
                 .findByCategoryIdOrderByOrderNum(categoryId)
@@ -38,6 +41,7 @@ public class CategorySectionTypeService {
     /**
      * Получить только обязательные типы секций для категории
      */
+    @Override
     public List<CategorySectionTypeDTO> getRequiredSectionTypesByCategory(Integer categoryId) {
         return categorySectionTypeRepository
                 .findByCategoryIdAndIsRequiredTrueOrderByOrderNum(categoryId)
@@ -49,6 +53,7 @@ public class CategorySectionTypeService {
     /**
      * Получить типы секций для категории в виде SectionTypeDTO (для использования при создании статьи)
      */
+    @Override
     public List<SectionTypeDTO> getSectionTypeDTOsByCategory(Integer categoryId) {
         return categorySectionTypeRepository
                 .findByCategoryIdOrderByOrderNum(categoryId)
@@ -69,6 +74,7 @@ public class CategorySectionTypeService {
     /**
      * Привязать тип секции к категории
      */
+    @Override
     public CategorySectionTypeDTO addSectionTypeToCategory(CategorySectionTypeDTO dto) {
         if (categorySectionTypeRepository.existsByCategoryIdAndSectionTypeId(
                 dto.getCategoryId(), dto.getSectionTypeId())) {
@@ -92,6 +98,7 @@ public class CategorySectionTypeService {
     /**
      * Обновить связь (порядок, обязательность)
      */
+    @Override
     public CategorySectionTypeDTO updateCategorySectionType(Integer id, CategorySectionTypeDTO dto) {
         CategorySectionType cst = categorySectionTypeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("CategorySectionType not found: " + id));
@@ -105,6 +112,7 @@ public class CategorySectionTypeService {
     /**
      * Удалить связь типа секции с категорией
      */
+    @Override
     public void removeSectionTypeFromCategory(Integer id) {
         categorySectionTypeRepository.deleteById(id);
     }
@@ -112,6 +120,7 @@ public class CategorySectionTypeService {
     /**
      * Удалить все типы секций категории
      */
+    @Override
     public void removeAllSectionTypesFromCategory(Integer categoryId) {
         categorySectionTypeRepository.deleteByCategoryId(categoryId);
     }

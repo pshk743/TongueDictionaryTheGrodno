@@ -1,10 +1,10 @@
-package com.autopay.tonguedictionarythegrodno.controller;
+package regionaltourism.culture.controller;
 
-import com.autopay.tonguedictionarythegrodno.dto.TagDTO;
-import com.autopay.tonguedictionarythegrodno.entity.Language;
-import com.autopay.tonguedictionarythegrodno.entity.Tag;
-import com.autopay.tonguedictionarythegrodno.repository.LanguageRepository;
-import com.autopay.tonguedictionarythegrodno.repository.TagRepository;
+import regionaltourism.culture.api.dto.TagDTO;
+import regionaltourism.culture.entity.Language;
+import regionaltourism.culture.entity.Tag;
+import regionaltourism.culture.repository.LanguageRepository;
+import regionaltourism.culture.repository.TagRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
