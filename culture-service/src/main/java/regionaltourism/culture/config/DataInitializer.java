@@ -1,7 +1,7 @@
-package com.autopay.tonguedictionarythegrodno.config;
+package regionaltourism.culture.config;
 
-import com.autopay.tonguedictionarythegrodno.entity.*;
-import com.autopay.tonguedictionarythegrodno.repository.*;
+import regionaltourism.culture.entity.*;
+import regionaltourism.culture.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;

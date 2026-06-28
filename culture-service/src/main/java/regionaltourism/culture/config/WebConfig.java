@@ -1,4 +1,4 @@
-package com.autopay.tonguedictionarythegrodno.config;
+package regionaltourism.culture.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
