@@ -1,4 +1,4 @@
-package com.autopay.tonguedictionarythegrodno.util;
+package regionaltourism.culture.util;
 
 import java.text.Normalizer;
 import java.util.Map;
