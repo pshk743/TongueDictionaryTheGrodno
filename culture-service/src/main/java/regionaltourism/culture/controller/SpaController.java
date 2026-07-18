@@ -9,17 +9,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseBody;
 
-/**
- * Handles SPA routing: serves index.html for /article/* routes
- * so that direct URL access and browser refresh work correctly.
- * The root "/" and static assets are handled automatically by Spring Boot.
- */
 @Controller
 public class SpaController {
 
     private final Resource indexHtml = new ClassPathResource("static/index.html");
 
-    /** Article detail page — SPA route, must return index.html */
     @GetMapping(value = "/article/{slug}", produces = MediaType.TEXT_HTML_VALUE)
     @ResponseBody
     public ResponseEntity<Resource> articlePage(@PathVariable String slug) {

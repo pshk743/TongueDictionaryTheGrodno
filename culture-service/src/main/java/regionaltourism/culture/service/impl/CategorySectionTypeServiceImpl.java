@@ -26,9 +26,6 @@ public class CategorySectionTypeServiceImpl implements CategorySectionTypeServic
     private final CategoryRepository categoryRepository;
     private final SectionTypeRepository sectionTypeRepository;
 
-    /**
-     * Получить все типы секций для категории
-     */
     @Override
     public List<CategorySectionTypeDTO> getSectionTypesByCategory(Integer categoryId) {
         return categorySectionTypeRepository
@@ -38,9 +35,6 @@ public class CategorySectionTypeServiceImpl implements CategorySectionTypeServic
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Получить только обязательные типы секций для категории
-     */
     @Override
     public List<CategorySectionTypeDTO> getRequiredSectionTypesByCategory(Integer categoryId) {
         return categorySectionTypeRepository
@@ -50,9 +44,6 @@ public class CategorySectionTypeServiceImpl implements CategorySectionTypeServic
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Получить типы секций для категории в виде SectionTypeDTO (для использования при создании статьи)
-     */
     @Override
     public List<SectionTypeDTO> getSectionTypeDTOsByCategory(Integer categoryId) {
         return categorySectionTypeRepository
@@ -71,9 +62,6 @@ public class CategorySectionTypeServiceImpl implements CategorySectionTypeServic
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Привязать тип секции к категории
-     */
     @Override
     public CategorySectionTypeDTO addSectionTypeToCategory(CategorySectionTypeDTO dto) {
         if (categorySectionTypeRepository.existsByCategoryIdAndSectionTypeId(
@@ -95,9 +83,6 @@ public class CategorySectionTypeServiceImpl implements CategorySectionTypeServic
         return convertToDTO(categorySectionTypeRepository.save(cst));
     }
 
-    /**
-     * Обновить связь (порядок, обязательность)
-     */
     @Override
     public CategorySectionTypeDTO updateCategorySectionType(Integer id, CategorySectionTypeDTO dto) {
         CategorySectionType cst = categorySectionTypeRepository.findById(id)
@@ -109,17 +94,11 @@ public class CategorySectionTypeServiceImpl implements CategorySectionTypeServic
         return convertToDTO(categorySectionTypeRepository.save(cst));
     }
 
-    /**
-     * Удалить связь типа секции с категорией
-     */
     @Override
     public void removeSectionTypeFromCategory(Integer id) {
         categorySectionTypeRepository.deleteById(id);
     }
 
-    /**
-     * Удалить все типы секций категории
-     */
     @Override
     public void removeAllSectionTypesFromCategory(Integer categoryId) {
         categorySectionTypeRepository.deleteByCategoryId(categoryId);

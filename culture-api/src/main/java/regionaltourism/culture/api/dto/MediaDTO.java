@@ -9,8 +9,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class MediaDTO {
     private Integer id;
-    private String mediaType;   // code из media_types
-    private Integer languageId; // language_id FK
+    private String mediaType;
+    private Integer languageId;
     private String description;
     private String url;
 }

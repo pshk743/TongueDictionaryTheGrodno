@@ -55,7 +55,6 @@ public class CategoryServiceImpl implements CategoryService {
         category.setCode(dto.getCode());
         category.setDescription(dto.getDescription());
 
-        // Поддержка родительской категории
         if (dto.getParentId() != null) {
             Category parent = categoryRepository.findById(dto.getParentId())
                     .orElseThrow(() -> new RuntimeException("Parent category not found: " + dto.getParentId()));
@@ -72,15 +71,12 @@ public class CategoryServiceImpl implements CategoryService {
 
         if (dto.getName() != null) category.setName(dto.getName());
         if (dto.getCode() != null) category.setCode(dto.getCode());
-        // Описание обновляем всегда (может быть пустым)
         category.setDescription(dto.getDescription());
 
-        // parentId: если передан — устанавливаем, если null — сбрасываем в корень
         if (dto.getParentId() != null) {
             if (dto.getParentId().equals(id)) {
                 throw new RuntimeException("Category cannot be its own parent");
             }
-            // Проверяем что не создаём цикл (parent не является потомком текущей)
             if (isDescendant(id, dto.getParentId())) {
                 throw new RuntimeException("Cannot set a descendant as parent (circular reference)");
             }
@@ -94,9 +90,6 @@ public class CategoryServiceImpl implements CategoryService {
         return convertToDTO(categoryRepository.save(category));
     }
 
-    /**
-     * Проверяет, является ли candidateId потомком categoryId
-     */
     private boolean isDescendant(Integer categoryId, Integer candidateId) {
         Category candidate = categoryRepository.findById(candidateId).orElse(null);
         while (candidate != null && candidate.getParent() != null) {
@@ -110,7 +103,6 @@ public class CategoryServiceImpl implements CategoryService {
     public void deleteCategory(Integer id) {
         Category category = categoryRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Category not found: " + id));
-        // Каскадное удаление подкатегорий через CascadeType.ALL на children
         categoryRepository.delete(category);
     }
 

@@ -17,37 +17,24 @@ public class CategorySectionTypeController {
 
     private final CategorySectionTypeService categorySectionTypeService;
 
-    /**
-     * Получить все типы секций для категории
-     */
     @GetMapping
     public ResponseEntity<List<CategorySectionTypeDTO>> getSectionTypesByCategory(
             @RequestParam Integer categoryId) {
         return ResponseEntity.ok(categorySectionTypeService.getSectionTypesByCategory(categoryId));
     }
 
-    /**
-     * Получить только обязательные типы секций для категории
-     */
     @GetMapping("/required")
     public ResponseEntity<List<CategorySectionTypeDTO>> getRequiredSectionTypesByCategory(
             @RequestParam Integer categoryId) {
         return ResponseEntity.ok(categorySectionTypeService.getRequiredSectionTypesByCategory(categoryId));
     }
 
-    /**
-     * Получить типы секций для категории в формате SectionTypeDTO
-     * Используется при создании статьи для автоподстановки секций
-     */
     @GetMapping("/section-types")
     public ResponseEntity<List<SectionTypeDTO>> getSectionTypeDTOsByCategory(
             @RequestParam Integer categoryId) {
         return ResponseEntity.ok(categorySectionTypeService.getSectionTypeDTOsByCategory(categoryId));
     }
 
-    /**
-     * Привязать тип секции к категории
-     */
     @PostMapping
     public ResponseEntity<?> addSectionTypeToCategory(
             @RequestBody CategorySectionTypeDTO dto) {
@@ -61,9 +48,6 @@ public class CategorySectionTypeController {
         }
     }
 
-    /**
-     * Обновить связь (порядок, обязательность)
-     */
     @PutMapping("/{id}")
     public ResponseEntity<CategorySectionTypeDTO> updateCategorySectionType(
             @PathVariable Integer id,
@@ -71,18 +55,12 @@ public class CategorySectionTypeController {
         return ResponseEntity.ok(categorySectionTypeService.updateCategorySectionType(id, dto));
     }
 
-    /**
-     * Удалить связь типа секции с категорией
-     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> removeSectionTypeFromCategory(@PathVariable Integer id) {
         categorySectionTypeService.removeSectionTypeFromCategory(id);
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * Удалить все типы секций категории
-     */
     @DeleteMapping("/by-category/{categoryId}")
     public ResponseEntity<Void> removeAllSectionTypesFromCategory(@PathVariable Integer categoryId) {
         categorySectionTypeService.removeAllSectionTypesFromCategory(categoryId);

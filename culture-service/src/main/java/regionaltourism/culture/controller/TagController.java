@@ -41,7 +41,6 @@ public class TagController {
 
     @PostMapping
     public ResponseEntity<TagDTO> createTag(@RequestBody TagDTO dto) {
-        // Язык по умолчанию — русский (id=1), если не указан
         Language language = languageRepository.findById(1)
                 .orElseThrow(() -> new RuntimeException("Default language not found"));
 

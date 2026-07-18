@@ -90,7 +90,6 @@ public class ArticleServiceImpl implements ArticleService {
         Language language = languageRepository.findById(dto.getLanguageId())
                 .orElseThrow(() -> new RuntimeException("Language not found: " + dto.getLanguageId()));
 
-        // Автогенерация slug из title
         String baseSlug = SlugUtils.generate(dto.getTitle());
         final Integer langId = language.getId();
         String slug = SlugUtils.makeUnique(baseSlug,
@@ -104,7 +103,6 @@ public class ArticleServiceImpl implements ArticleService {
 
         Article saved = articleRepository.save(article);
 
-        // Add sections
         if (dto.getSections() != null && !dto.getSections().isEmpty()) {
             saved.setSections(dto.getSections().stream()
                     .map(sectionDTO -> {
@@ -122,7 +120,6 @@ public class ArticleServiceImpl implements ArticleService {
             }).collect(Collectors.toList()));
         }
 
-        // Add contacts
         if (dto.getContacts() != null && !dto.getContacts().isEmpty()) {
             saved.setContacts(dto.getContacts().stream()
                     .filter(contactDTO -> contactDTO.getValue() != null && !contactDTO.getValue().isBlank())
@@ -136,7 +133,6 @@ public class ArticleServiceImpl implements ArticleService {
                     }).collect(Collectors.toList()));
         }
 
-        // Add media
         if (dto.getMedia() != null && !dto.getMedia().isEmpty()) {
             saved.setMedia(dto.getMedia().stream()
                     .filter(mediaDTO -> mediaDTO.getUrl() != null && !mediaDTO.getUrl().isBlank())
@@ -153,7 +149,6 @@ public class ArticleServiceImpl implements ArticleService {
                     }).collect(Collectors.toList()));
         }
 
-        // Add categories
         if (dto.getCategories() != null && !dto.getCategories().isEmpty()) {
             saved.setCategories(dto.getCategories().stream()
                     .map(cat -> categoryRepository.findById(cat.getId())
@@ -161,7 +156,6 @@ public class ArticleServiceImpl implements ArticleService {
                     .collect(Collectors.toList()));
         }
 
-        // Add tags
         if (dto.getTags() != null && !dto.getTags().isEmpty()) {
             saved.setTags(dto.getTags().stream().map(tagDTO -> {
                 if (tagDTO.getName() == null || tagDTO.getName().isBlank()) return null;
@@ -187,7 +181,6 @@ public class ArticleServiceImpl implements ArticleService {
         Article article = articleRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Article not found: " + id));
 
-        // Если title изменился — регенерируем slug
         if (dto.getTitle() != null && !dto.getTitle().equals(article.getTitle())) {
             String baseSlug = SlugUtils.generate(dto.getTitle());
             final Integer langId = article.getLanguage().getId();
@@ -202,7 +195,6 @@ public class ArticleServiceImpl implements ArticleService {
 
         if (dto.getStatus() != null) article.setStatus(dto.getStatus());
 
-        // Update sections
         if (dto.getSections() != null) {
             if (article.getSections() == null) {
                 article.setSections(new ArrayList<>());
@@ -225,7 +217,6 @@ public class ArticleServiceImpl implements ArticleService {
                     }).collect(Collectors.toList()));
         }
 
-        // Update contacts
         if (dto.getContacts() != null) {
             if (article.getContacts() == null) {
                 article.setContacts(new ArrayList<>());
@@ -244,7 +235,6 @@ public class ArticleServiceImpl implements ArticleService {
                     }).collect(Collectors.toList()));
         }
 
-        // Update media
         if (dto.getMedia() != null) {
             if (article.getMedia() == null) {
                 article.setMedia(new ArrayList<>());
@@ -267,7 +257,6 @@ public class ArticleServiceImpl implements ArticleService {
                     }).collect(Collectors.toList()));
         }
 
-        // Update categories
         if (dto.getCategories() != null) {
             article.setCategories(dto.getCategories().stream()
                     .map(cat -> categoryRepository.findById(cat.getId())
@@ -275,7 +264,6 @@ public class ArticleServiceImpl implements ArticleService {
                     .collect(Collectors.toList()));
         }
 
-        // Update tags
         if (dto.getTags() != null) {
             Language language = article.getLanguage();
             article.setTags(dto.getTags().stream().map(tagDTO -> {

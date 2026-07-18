@@ -454,5 +454,4 @@ class UIService {
     }
 }
 
-// Initialize UI service
 const ui = new UIService();

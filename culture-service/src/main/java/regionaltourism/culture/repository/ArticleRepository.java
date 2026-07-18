@@ -14,7 +14,6 @@ import java.util.Optional;
 public interface ArticleRepository extends JpaRepository<Article, Integer> {
     Optional<Article> findBySlug(String slug);
 
-    // Находит первую статью с данным slug (для fallback без языка)
     Optional<Article> findFirstBySlugAndStatus(String slug, String status);
 
     Page<Article> findByLanguageIdAndStatus(Integer languageId, String status, Pageable pageable);

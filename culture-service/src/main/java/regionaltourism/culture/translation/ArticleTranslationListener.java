@@ -39,7 +39,6 @@ public class ArticleTranslationListener {
 
                 String targetLangCode = translationService.getLanguageCode(targetLangId);
 
-                // Проверяем — перевод уже существует?
                 if (articleRepository.findByLanguageAndSlug(targetLangId, originalArticle.getSlug()).isPresent()) {
                     continue;
                 }
@@ -52,7 +51,6 @@ public class ArticleTranslationListener {
 
                 Article saved = articleRepository.save(translation);
 
-                // Секции
                 if (originalArticle.getSections() != null && !originalArticle.getSections().isEmpty()) {
                     List<ArticleSection> sections = new ArrayList<>();
                     for (ArticleSection s : originalArticle.getSections()) {
@@ -67,7 +65,6 @@ public class ArticleTranslationListener {
                     saved.setSections(sections);
                 }
 
-                // Контакты
                 if (originalArticle.getContacts() != null && !originalArticle.getContacts().isEmpty()) {
                     List<Contact> contacts = new ArrayList<>();
                     for (Contact c : originalArticle.getContacts()) {
@@ -81,7 +78,6 @@ public class ArticleTranslationListener {
                     saved.setContacts(contacts);
                 }
 
-                // Медиа
                 if (originalArticle.getMedia() != null && !originalArticle.getMedia().isEmpty()) {
                     List<Media> mediaList = new ArrayList<>();
                     for (Media m : originalArticle.getMedia()) {
@@ -96,7 +92,6 @@ public class ArticleTranslationListener {
                     saved.setMedia(mediaList);
                 }
 
-                // Категории и теги — копируем как есть
                 if (originalArticle.getCategories() != null) saved.setCategories(originalArticle.getCategories());
                 if (originalArticle.getTags() != null) saved.setTags(originalArticle.getTags());
 

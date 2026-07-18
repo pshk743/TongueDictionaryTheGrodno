@@ -1587,14 +1587,12 @@ class TagInput {
     }
 }
 
-// Загрузить типы секций для выбранных категорий (автоподстановка)
 async function loadSectionTypesForCategories(categoryIds) {
     if (!categoryIds || categoryIds.length === 0) return [];
     try {
         const results = await Promise.all(
             categoryIds.map(id => api.getCategorySectionTypeDTOs(id))
         );
-        // Объединяем и дедублируем по id
         const merged = {};
         results.flat().forEach(st => { merged[st.id] = st; });
         return Object.values(merged);
@@ -1603,8 +1601,6 @@ async function loadSectionTypesForCategories(categoryIds) {
         return [];
     }
 }
-
-// ============ CATEGORIES MANAGEMENT ============
 
 function renderCategoriesList() {
     const container = document.getElementById('categoriesList');

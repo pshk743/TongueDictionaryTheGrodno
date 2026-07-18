@@ -22,7 +22,6 @@ public class DataInitializer implements CommandLineRunner {
     private final CategorySectionTypeRepository categorySectionTypeRepository;
     private final JdbcTemplate jdbcTemplate;
 
-    // Коды секций и их названия по языкам
     private static final Map<String, Map<String, String>> SECTION_TYPE_NAMES = Map.ofEntries(
             Map.entry("economic_profile", Map.of(
                     "ru", "Экономический профиль",
@@ -105,17 +104,12 @@ public class DataInitializer implements CommandLineRunner {
         initCategories();
     }
 
-    /**
-     * Применяем изменения схемы которые Hibernate ddl-auto=update не делает сам
-     * (снятие NOT NULL с существующей колонки).
-     */
     private void migrateSchema() {
         try {
             jdbcTemplate.execute(
                 "ALTER TABLE article_section ALTER COLUMN section_type_id DROP NOT NULL"
             );
         } catch (Exception e) {
-            // Колонка уже nullable или таблица ещё не создана — игнорируем
         }
     }
 
@@ -145,14 +139,13 @@ public class DataInitializer implements CommandLineRunner {
 
     private void initSectionTypes() {
         if (sectionTypeRepository.count() == 0) {
-            // Создаём типы секций для каждого языка
             String[] langCodes = {"ru", "be", "en", "zh"};
             for (String langCode : langCodes) {
                 Language lang = languageRepository.findByCode(langCode).orElse(null);
                 if (lang == null) continue;
 
                 for (Map.Entry<String, Map<String, String>> entry : SECTION_TYPE_NAMES.entrySet()) {
-                    String code = entry.getKey() + "_" + langCode; // уникальный код per-language
+                    String code = entry.getKey() + "_" + langCode;
                     String name = entry.getValue().getOrDefault(langCode, entry.getValue().get("ru"));
                     sectionTypeRepository.save(
                             new SectionType(null, code, lang, name, null, null)
@@ -176,18 +169,14 @@ public class DataInitializer implements CommandLineRunner {
                             "Услуги населению", null, null, null)
             ));
 
-            // Привязываем типы секций к категориям
-            // Для "Промышленность" — economic_profile, history, ecological_profile, export_profile
             bindSectionTypesToCategory(categories.get(0),
                     new String[]{"economic_profile_ru", "history_ru", "ecological_profile_ru", "export_profile_ru"},
                     new boolean[]{true, false, false, false});
 
-            // Для "Строительство" — definition, space, equipment, processes
             bindSectionTypesToCategory(categories.get(1),
                     new String[]{"definition_ru", "space_ru", "equipment_ru", "processes_ru"},
                     new boolean[]{true, false, false, false});
 
-            // Для "Сфера услуг" — definition, space, staff, price_segment, scenarios
             bindSectionTypesToCategory(categories.get(2),
                     new String[]{"definition_ru", "space_ru", "staff_ru", "price_segment_ru", "scenarios_ru"},
                     new boolean[]{true, false, false, false, false});
