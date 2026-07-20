@@ -4,7 +4,6 @@ import regionaltourism.culture.entity.*;
 import regionaltourism.culture.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
@@ -20,7 +19,6 @@ public class DataInitializer implements CommandLineRunner {
     private final CategoryRepository categoryRepository;
     private final SectionTypeRepository sectionTypeRepository;
     private final CategorySectionTypeRepository categorySectionTypeRepository;
-    private final JdbcTemplate jdbcTemplate;
 
     private static final Map<String, Map<String, String>> SECTION_TYPE_NAMES = Map.ofEntries(
             Map.entry("economic_profile", Map.of(
@@ -97,20 +95,10 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        migrateSchema();
         initLanguages();
         initMediaTypes();
         initSectionTypes();
         initCategories();
-    }
-
-    private void migrateSchema() {
-        try {
-            jdbcTemplate.execute(
-                "ALTER TABLE article_section ALTER COLUMN section_type_id DROP NOT NULL"
-            );
-        } catch (Exception e) {
-        }
     }
 
     private void initLanguages() {

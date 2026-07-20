@@ -1,6 +1,7 @@
 package regionaltourism.culture;
 
 import org.springframework.boot.SpringApplication;
+import regionaltourism.culture.config.CultureDatabaseInitializer;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.context.annotation.Bean;
@@ -12,7 +13,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class CultureServiceApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(CultureServiceApplication.class, args);
+        SpringApplication application = new SpringApplication(CultureServiceApplication.class);
+        application.addInitializers(new CultureDatabaseInitializer());
+        application.run(args);
     }
 
     @Bean
