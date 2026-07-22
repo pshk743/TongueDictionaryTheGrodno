@@ -10,7 +10,7 @@
         <relativePath/>
     </parent>
     <groupId>regionaltourism</groupId>
-    <artifactId>grodno-culture</artifactId>
+    <artifactId>tongue-dictionary-the-grodno</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <modules>
