@@ -6,14 +6,15 @@ class ApiService {
 
     async request(endpoint, options = {}) {
         const url = `${this.baseUrl}${endpoint}`;
-        const defaultOptions = {
-            headers: {
-                'Content-Type': 'application/json'
-            }
-        };
+        const headers = { 'Content-Type': 'application/json', ...options.headers };
+        const method = (options.method || 'GET').toUpperCase();
 
         try {
-            const response = await fetch(url, { ...defaultOptions, ...options });
+            if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+                const csrf = await this.getCsrfToken();
+                headers[csrf.headerName] = csrf.token;
+            }
+            const response = await fetch(url, { ...options, headers, credentials: 'same-origin' });
             if (!response.ok) {
                 const errorText = await response.text().catch(() => response.statusText);
                 throw new Error(`HTTP ${response.status}: ${errorText}`);
@@ -25,6 +26,22 @@ class ApiService {
             console.error('API Error:', error);
             throw error;
         }
+    }
+
+    async getCsrfToken() {
+        const response = await fetch('/api/admin/csrf', { credentials: 'same-origin' });
+        if (!response.ok) throw new Error(`CSRF token request failed: HTTP ${response.status}`);
+        return response.json();
+    }
+
+    async logout() {
+        const csrf = await this.getCsrfToken();
+        const response = await fetch('/logout', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { [csrf.headerName]: csrf.token }
+        });
+        if (!response.ok) throw new Error(`Logout failed: HTTP ${response.status}`);
     }
 
     getArticles(languageId, page = 0, size = CONFIG.ITEMS_PER_PAGE) {

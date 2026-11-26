@@ -25,6 +25,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/the_grodno_urban_tongue_dictionary
       SPRING_DATASOURCE_USERNAME: ${CULTURE_DB_USER:-uservnk}
       SPRING_DATASOURCE_PASSWORD: ${CULTURE_DB_PASSWORD:?Set CULTURE_DB_PASSWORD in .env}
+      CULTURE_ADMIN_USER: ${CULTURE_ADMIN_USER:-admin}
+      CULTURE_ADMIN_PASSWORD: ${CULTURE_ADMIN_PASSWORD:?Set CULTURE_ADMIN_PASSWORD in .env}
     depends_on:
       postgres:
         condition: service_healthy

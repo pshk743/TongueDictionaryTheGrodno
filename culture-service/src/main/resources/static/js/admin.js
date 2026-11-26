@@ -112,8 +112,13 @@ function setupEventListeners() {
     document.getElementById('createSectionTypeBtn').addEventListener('click', () => openSectionTypeModal());
     document.getElementById('stLangFilter').addEventListener('change', renderSectionTypesList);
 
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-        window.location.href = '/';
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+        try {
+            await api.logout();
+            window.location.replace('/');
+        } catch (error) {
+            toast('Не удалось выйти. Попробуйте ещё раз.', 'error');
+        }
     });
 }
 
