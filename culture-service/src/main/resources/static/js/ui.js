@@ -23,7 +23,7 @@ class UIService {
     }
 
     showArticlesList() {
-        document.getElementById('articlesList').style.display = 'block';
+        document.getElementById('articlesList').style.removeProperty('display');
         document.getElementById('articleDetail').style.display = 'none';
     }
 
