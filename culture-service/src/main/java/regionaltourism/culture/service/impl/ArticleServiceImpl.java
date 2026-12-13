@@ -10,8 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import org.springframework.context.ApplicationEventPublisher;
-import regionaltourism.culture.translation.ArticleCreatedEvent;
 import regionaltourism.culture.mapper.ArticleMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -31,7 +29,6 @@ public class ArticleServiceImpl implements ArticleService {
     private final TagRepository tagRepository;
     private final MediaTypeRepository mediaTypeRepository;
     private final SectionTypeRepository sectionTypeRepository;
-    private final ApplicationEventPublisher events;
     private final ArticleMapper articleMapper;
 
     @Override
@@ -170,8 +167,6 @@ public class ArticleServiceImpl implements ArticleService {
         }
 
         articleRepository.save(saved);
-
-        events.publishEvent(new ArticleCreatedEvent(saved));
 
         return articleMapper.toDto(articleRepository.findById(saved.getId()).orElse(saved));
     }

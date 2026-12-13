@@ -54,8 +54,6 @@ let adminLanguage = 'ru';
 let categorySectionTypes = []; 
 const categorySectionCache = {}; 
 
-const LANG_ID_MAP = { 1: 1, 2: 2, 3: 3, 4: 4 };
-
 const TRANSLIT_MAP = {
     'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z',
     'и':'i','й':'j','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r',
@@ -87,6 +85,11 @@ function setupEventListeners() {
         localStorage.setItem('adminLanguage', adminLanguage);
         updateAdminTranslations();
         updateAllPlaceholders();
+        if (!currentArticle && document.getElementById('articleModal').classList.contains('active')) {
+            const articleLanguage = document.getElementById('articleLanguage');
+            articleLanguage.value = getLanguageId(adminLanguage);
+            articleLanguage.dispatchEvent(new Event('change'));
+        }
     });
 
     document.querySelectorAll('.nav-item').forEach(item => {
@@ -98,6 +101,7 @@ function setupEventListeners() {
     });
 
     document.getElementById('createArticleBtn').addEventListener('click', openArticleModal);
+    document.getElementById('articleLanguage').addEventListener('change', onArticleLanguageChange);
     document.getElementById('saveArticleBtn').addEventListener('click', saveArticle);
     document.getElementById('cancelBtn').addEventListener('click', closeArticleModal);
     document.querySelector('#articleModal .modal-close').addEventListener('click', closeArticleModal);
@@ -145,7 +149,7 @@ function updateAdminTranslations() {
     set('cancelBtn',         trans.cancel);
     set('saveArticleBtn',    trans.save);
 
-    set('langLabel',         trans.language);
+    set('langLabel',         trans.articleLanguage);
     set('statusLabel',       trans.status);
     set('titleLabel',        trans.title);
     set('categoriesLabel',   trans.categories);
@@ -467,20 +471,32 @@ function openArticleModal() {
     document.getElementById('sectionsContainer').innerHTML = '';
     document.getElementById('contactsContainer').innerHTML = '';
     document.getElementById('mediaContainer').innerHTML = '';
-    document.getElementById('articleLanguage').value = 1;
-    document.getElementById('articleLanguage').disabled = true;
-    
+    const languageId = getLanguageId(adminLanguage);
+    document.getElementById('articleLanguage').value = languageId;
+    document.getElementById('articleLanguage').disabled = false;
+
     if (window._tagInput) window._tagInput.setTags([]);
 
     Object.keys(categorySectionCache).forEach(k => delete categorySectionCache[k]);
     document.getElementById('articleModal').classList.add('active');
 
-    loadArticleFormData(1).then(() => {
+    loadArticleFormData(languageId).then(() => {
         addContact();
         addMedia();
         attachCategoryChangeListener();
         updateAllPlaceholders();
     });
+}
+
+async function onArticleLanguageChange(event) {
+    if (currentArticle) return;
+    const languageId = Number(event.target.value);
+    document.getElementById('articleCategory').value = '';
+    document.getElementById('sectionsContainer').innerHTML = '';
+    if (window._tagInput) window._tagInput.setTags([]);
+    Object.keys(categorySectionCache).forEach(key => delete categorySectionCache[key]);
+    await loadArticleFormData(languageId);
+    attachCategoryChangeListener();
 }
 
 function attachCategoryChangeListener() {
@@ -1380,6 +1396,7 @@ async function loadArticleFormData(languageId) {
             api.getSectionTypes(languageId),
             api.getTagsByLanguage(languageId)
         ]);
+        if (Number(document.getElementById('articleLanguage').value) !== Number(languageId)) return;
         categories = cats;
         sectionTypes = filteredSectionTypes;
         
